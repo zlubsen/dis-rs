@@ -32,6 +32,7 @@ pub mod iff;
 pub mod is_group_of;
 pub mod is_part_of;
 pub mod other;
+pub mod point_object_state;
 pub mod receiver;
 pub mod record_query_r;
 pub mod record_r;

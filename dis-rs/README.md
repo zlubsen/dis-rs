@@ -63,7 +63,7 @@ Here is an overview of the `DIS` `PDU`s/features supported by `dis-rs`:
 | MinefieldResponseNACK           |        :x:         |
 | EnvironmentalProcess            |        :x:         |
 | GriddedData                     |        :x:         |
-| PointObjectState                |        :x:         |
+| PointObjectState                | :heavy_check_mark: |
 | LinearObjectState               |        :x:         |
 | ArealObjectState                |        :x:         |
 | TSPI                            |        :x:         |
