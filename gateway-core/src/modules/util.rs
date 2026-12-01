@@ -14,6 +14,7 @@ use tokio::task::JoinHandle;
 
 const SPEC_PASS_THROUGH_NODE_TYPE: &str = "pass_through";
 
+#[must_use]
 pub fn available_nodes() -> Vec<NodeConstructorPointer> {
     let util_nodes_constructor: NodeConstructor = node_from_spec;
 
@@ -21,6 +22,7 @@ pub fn available_nodes() -> Vec<NodeConstructorPointer> {
     items
 }
 
+#[allow(clippy::missing_errors_doc)]
 pub fn node_from_spec(
     instance_id: InstanceId,
     cmd_rx: Receiver<Command>,
@@ -115,7 +117,7 @@ impl NodeRunner for PassThroughNodeRunner {
                     data.incoming,
                     data.outgoing,
                 )
-                .await
+                .await;
         }))
     }
 
@@ -152,7 +154,7 @@ impl NodeRunner for PassThroughNodeRunner {
                 _ = output_stats_interval.tick() => {
                     if let Ok(json) = serde_json::to_string_pretty(&self.statistics) {
                         Self::emit_event(&event_tx,
-                            Event::SendStatistics(json))
+                            Event::SendStatistics(json));
                     }
                 }
             }

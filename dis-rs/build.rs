@@ -809,15 +809,18 @@ mod generation {
             }
         }
         quote!(
-            #[allow(clippy::default_trait_access)]
-            #[allow(clippy::identity_op)]
-            #[allow(clippy::match_same_arms)]
-            #[allow(clippy::match_single_binding)]
-            #[allow(clippy::struct_excessive_bools)]
-            #[allow(clippy::too_many_lines)]
-            #[allow(clippy::uninlined_format_args)]
-            #[allow(clippy::unreadable_literal)]
-            #[allow(clippy::write_literal)]
+            #[allow(
+                clippy::default_trait_access,
+                clippy::identity_op,
+                clippy::match_same_arms,
+                clippy::match_single_binding,
+                clippy::struct_excessive_bools,
+                clippy::too_many_lines,
+                clippy::uninlined_format_args,
+                clippy::unreadable_literal,
+                clippy::used_underscore_items,
+                clippy::write_literal
+            )]
             pub mod enumerations {
                 #[cfg(feature = "serde")]
                 use serde::{Deserialize, Serialize};

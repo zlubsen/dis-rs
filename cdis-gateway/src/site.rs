@@ -175,6 +175,7 @@ async fn sse_handler(
     )
 }
 
+#[allow(clippy::result_large_err)]
 pub(crate) async fn styles() -> Result<impl IntoResponse, Response> {
     let response = Response::builder()
         .status(StatusCode::OK)
@@ -191,6 +192,7 @@ pub(crate) async fn styles() -> Result<impl IntoResponse, Response> {
     }
 }
 
+#[allow(clippy::result_large_err)]
 pub(crate) async fn scripts() -> Result<impl IntoResponse, Response> {
     let response = Response::builder()
         .status(StatusCode::OK)
@@ -207,6 +209,7 @@ pub(crate) async fn scripts() -> Result<impl IntoResponse, Response> {
     }
 }
 
+#[allow(clippy::result_large_err)]
 pub(crate) async fn favicon() -> Result<impl IntoResponse, Response> {
     let bytes = Vec::from(include_bytes!("../assets/favicon.ico").to_owned());
     let response = Response::builder()
@@ -224,6 +227,7 @@ pub(crate) async fn favicon() -> Result<impl IntoResponse, Response> {
     }
 }
 
+#[allow(clippy::result_large_err)]
 pub(crate) async fn script_htmx() -> Result<impl IntoResponse, Response> {
     let response = Response::builder()
         .status(StatusCode::OK)
@@ -240,6 +244,7 @@ pub(crate) async fn script_htmx() -> Result<impl IntoResponse, Response> {
     }
 }
 
+#[allow(clippy::result_large_err)]
 pub(crate) async fn script_htmx_sse() -> Result<impl IntoResponse, Response> {
     let response = Response::builder()
         .status(StatusCode::OK)

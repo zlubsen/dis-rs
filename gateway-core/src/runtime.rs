@@ -1,4 +1,4 @@
-use crate::core::{NodeConstructor, NodeConstructorPointer, UntypedNode};
+use crate::core::{NodeConstructor, NodeConstructorPointer, NodeData, UntypedNode};
 use crate::error::{CreationError, ExecutionError, GatewayError, SpecificationError};
 use futures::future::JoinAll;
 use futures::stream::FuturesUnordered;
@@ -34,6 +34,7 @@ impl Default for InfraBuilder {
 impl InfraBuilder {
     /// Creates a new `InfraBuilder` environment, initialising modules.
     /// The needed coordination channels (for sending `Command`s and receiving `Event`s) are created using this constructor function.
+    #[must_use]
     pub fn new() -> Self {
         let (command_tx, _command_rx) = tokio::sync::broadcast::channel(COMMAND_CHANNEL_CAPACITY);
         let (event_tx, _event_rx) = tokio::sync::broadcast::channel(EVENT_CHANNEL_CAPACITY);
@@ -51,34 +52,37 @@ impl InfraBuilder {
     }
 
     /// Adds the given `NodeConstructorTuple` pointer to the index of `NodeConstructor`s of this runtime.
+    #[allow(clippy::missing_errors_doc)]
     pub fn register_node_type(
         &mut self,
         pointer: NodeConstructorPointer,
     ) -> Result<(), GatewayError> {
-        if !self
+        if self
             .node_factories
             .iter()
             .any(|existing| existing.0 == pointer.0)
         {
+            Err(GatewayError::Registration(pointer.0.to_string()))
+        } else {
             self.node_factories.push(pointer);
             Ok(())
-        } else {
-            Err(GatewayError::Registration(pointer.0.to_string()))
         }
     }
 
     /// Adds the given list of `NodeConstructorTuple` pointers to the index of `NodeConstructor`s of this runtime.
+    #[allow(clippy::missing_errors_doc)]
     pub fn register_module(
         &mut self,
         pointers: Vec<NodeConstructorPointer>,
     ) -> Result<(), GatewayError> {
         for pointer in pointers {
-            self.register_node_type(pointer)?
+            self.register_node_type(pointer)?;
         }
         Ok(())
     }
 
     /// Builds an infra specification from a given `Path`, pointing to a TOML file
+    #[allow(clippy::missing_errors_doc)]
     pub fn build_from_path(&mut self, path: &Path) -> Result<(), GatewayError> {
         let contents = read_to_string(path)
             .map_err(|err| GatewayError::from(SpecificationError::from(err)))?;
@@ -86,6 +90,7 @@ impl InfraBuilder {
     }
 
     /// Builds an infra specification, provided as the bare content (in TOML format)
+    #[allow(clippy::missing_errors_doc)]
     pub fn build_from_str(&mut self, toml_spec: &str) -> Result<(), GatewayError> {
         self.build_spec(toml_spec)
     }
@@ -98,8 +103,8 @@ impl InfraBuilder {
         // Construct all nodes in the spec as a Vec<Box<dyn NodeData>>, giving them a unique id (index in the vec).
         let mut nodes: Vec<UntypedNode> = crate::core::construct_nodes_from_spec(
             &self.node_factories,
-            self.command_tx.clone(),
-            self.event_tx.clone(),
+            &self.command_tx,
+            &self.event_tx,
             &contents,
         )
         .map_err(GatewayError::from)?;
@@ -118,11 +123,13 @@ impl InfraBuilder {
     }
 
     /// Obtain a sender handle to the command channel.
+    #[must_use]
     pub fn command_channel(&self) -> Sender<Command> {
         self.command_tx.clone()
     }
 
     /// Obtain a receiver handle to the event channel.
+    #[must_use]
     pub fn event_channel(&self) -> Receiver<Event> {
         self.event_tx.subscribe()
     }
@@ -140,9 +147,8 @@ impl InfraBuilder {
 }
 
 /// Execute an infrastructure, as constructed by a `InfraRuntimeBuilder`.
-pub async fn run_from_builder(
-    builder: InfraBuilder,
-) -> Result<JoinAll<JoinHandle<()>>, CreationError> {
+#[allow(clippy::missing_errors_doc)]
+pub fn run_from_builder(builder: InfraBuilder) -> Result<JoinAll<JoinHandle<()>>, CreationError> {
     // Spawn the coordination tasks: shutdown signal and error event listeners
     let shutdown_handle = tokio::spawn(shutdown_signal(builder.command_tx.clone()));
     let event_listener_handle = tokio::spawn(event_listener(
@@ -154,7 +160,7 @@ pub async fn run_from_builder(
     let handles: Result<FuturesUnordered<_>, _> = builder
         .nodes
         .into_iter()
-        .map(|node| node.spawn_into_runner())
+        .map(NodeData::spawn_into_runner)
         .collect();
     let handles = handles?; // Propagate any error
 
@@ -240,9 +246,9 @@ async fn shutdown_signal(cmd: Sender<Command>) {
     let mut cmd_rx = cmd.subscribe();
     tokio::select! {
         Ok(Command::Quit) = cmd_rx.recv() => { },
-        _ = ctrl_c => {  },
-        _ = terminate => {  },
-        _ = sigint => {  },
+        () = ctrl_c => {  },
+        () = terminate => {  },
+        () = sigint => {  },
     }
 
     trace!("Shutdown signal detected, stopping the infrastructure.");
@@ -252,6 +258,7 @@ async fn shutdown_signal(cmd: Sender<Command>) {
 /// Creates a default tokio runtime.
 ///
 /// The runtime is multithreaded, enables IO and Time features, and enters the runtime context.
+#[allow(clippy::missing_errors_doc)]
 pub fn default_tokio_runtime() -> Result<Runtime, GatewayError> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_io()
@@ -272,7 +279,7 @@ pub fn default_tokio_runtime() -> Result<Runtime, GatewayError> {
 /// let Ok((builder, cmd_tx, event_rx, input_tx, output_rx)) =
 ///     preset_builder_from_spec_str::<InputType, OutputType>(r#"Here be some TOML contents"#);
 /// ```
-#[allow(clippy::type_complexity)]
+#[allow(clippy::missing_errors_doc, clippy::type_complexity)]
 pub fn preset_builder_from_spec_str<I: 'static, O: 'static>(
     toml_spec: &str,
 ) -> Result<
@@ -299,7 +306,7 @@ pub fn preset_builder_from_spec_str<I: 'static, O: 'static>(
 /// let Ok((builder, cmd_tx, event_rx, input_tx, output_rx)) =
 ///     preset_from_spec_str::<InputType, OutputType>(builder, r#"Here be some TOML contents"#);
 /// ```
-#[allow(clippy::type_complexity)]
+#[allow(clippy::missing_errors_doc, clippy::type_complexity)]
 pub fn preset_from_spec_str<I: 'static, O: 'static>(
     mut builder: InfraBuilder,
     toml_spec: &str,
@@ -340,6 +347,7 @@ pub enum Event {
 /// Convenience function to downcast an external incoming channel to a concrete, unboxed type.
 ///
 /// The function discards any downcast errors.
+#[must_use]
 pub fn downcast_external_input<T: 'static>(channel: Option<Box<dyn Any>>) -> Option<Sender<T>> {
     channel.and_then(|input| input.downcast::<Sender<T>>().map(|sender| *sender).ok())
 }
@@ -347,6 +355,7 @@ pub fn downcast_external_input<T: 'static>(channel: Option<Box<dyn Any>>) -> Opt
 /// Convenience function to downcast an external outgoing channel to a concrete, unboxed type.
 ///
 /// The function discards any downcast errors.
+#[must_use]
 pub fn downcast_external_output<T: 'static>(channel: Option<Box<dyn Any>>) -> Option<Receiver<T>> {
     channel.and_then(|input| {
         input
