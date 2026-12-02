@@ -23,7 +23,7 @@ mod tests {
     use bytes::BytesMut;
 
     #[test]
-    fn create_entity_internal_consistency() {
+    fn create_point_object_state_internal_consistency() {
         let header = PduHeader::new_v6(1, PduType::PointObjectState);
 
         let body = PointObjectState {
