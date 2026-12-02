@@ -3,6 +3,7 @@ use crate::{
     enumerations::{ForceId, ObjectStateAppearanceGeneral, ObjectStateModificationArealObject},
     model::{Location, ObjectId, ObjectType, SimulationAddress},
 };
+use alloc::vec::Vec;
 
 pub struct ArealObjectStateBuilder(ArealObjectState);
 

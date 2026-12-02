@@ -3,6 +3,7 @@ use crate::{
     common::model::{ObjectId, ObjectType, SimulationAddress},
     enumerations::ForceId,
 };
+use alloc::vec::Vec;
 
 pub struct LinearObjectStateBuilder(LinearObjectState);
 
