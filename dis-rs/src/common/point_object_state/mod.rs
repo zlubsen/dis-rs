@@ -82,4 +82,59 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn point_object_state_builder() {
+        let point_object_state = PointObjectState {
+            object_id: ObjectId::new(10, 10, 10),
+            referenced_object_id: ObjectId::new(20, 20, 20),
+            update_number: u16::MAX / 2,
+            force_id: ForceId::Friendly5,
+            modifications: ObjectStateModificationPointObject {
+                is_location_modified: true,
+                is_orientation_modified: true,
+            },
+            object_type: ObjectType {
+                domain: PlatformDomain::Other,
+                kind: ObjectKind::Obstacle,
+                category: 2,
+                subcategory: 3,
+            },
+            object_location: Location::new(10.0, 20.0, 30.0),
+            object_orientation: Orientation::new(100.0, 200.0, 300.0),
+            specific_object_appearance: u32::MAX / 2,
+            general_object_appearance: ObjectStateAppearanceGeneral {
+                percent_complete: true,
+                damage: AppearanceObjectGeneralDamage::Damaged,
+                predistributed:
+                    AppearanceObjectGeneralPredistributed::ObjectPredistributedPriorToExerciseStart,
+                state: AppearanceEntityOrObjectState::Active,
+                is_smoking: true,
+                is_flaming: true,
+                ied_present: AppearanceObjectGeneralIEDPresent::PartiallyHidden,
+            },
+            requester_simulation_id: SimulationAddress::new(30, 30),
+            receiving_simulation_id: SimulationAddress::new(40, 40),
+        };
+
+        let point_object_state_from_builder = PointObjectState::builder()
+            .with_object_id(point_object_state.object_id)
+            .with_referenced_object_id(point_object_state.referenced_object_id)
+            .with_update_number(point_object_state.update_number)
+            .with_force_id(point_object_state.force_id)
+            .with_modifications(point_object_state.modifications)
+            .with_object_type(point_object_state.object_type)
+            .with_object_location(point_object_state.object_location)
+            .with_object_orientation(point_object_state.object_orientation)
+            .with_specific_object_appearance(point_object_state.specific_object_appearance)
+            .with_general_object_appearance(point_object_state.general_object_appearance)
+            .with_requester_simulation_id(point_object_state.requester_simulation_id)
+            .with_receiving_simulation_id(point_object_state.receiving_simulation_id)
+            .build();
+
+        assert_eq!(point_object_state, point_object_state_from_builder);
+        let point_object_state_from_builder =
+            point_object_state_from_builder.into_builder().build();
+        assert_eq!(point_object_state, point_object_state_from_builder);
+    }
 }
