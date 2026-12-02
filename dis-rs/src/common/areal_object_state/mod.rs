@@ -54,7 +54,6 @@ mod tests {
             requester_simulation_id: SimulationAddress::new(30, 30),
             receiving_simulation_id: SimulationAddress::new(40, 40),
             points: (1u8..=3u8)
-                .into_iter()
                 .map(|i| {
                     let i_f64 = f64::from(i);
                     Location::new(10.0 * i_f64, 20.0 * i_f64, 30.0 * i_f64)

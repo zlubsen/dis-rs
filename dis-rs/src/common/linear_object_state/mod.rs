@@ -40,7 +40,6 @@ mod tests {
                 subcategory: 3,
             },
             linear_segment_parameters: (1u8..=3u8)
-                .into_iter()
                 .map(|i| {
                     let i_f32 = f32::from(i);
                     let i_f64 = f64::from(i);
