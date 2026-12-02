@@ -40,6 +40,9 @@
 179 = { name = "ReceiverState" }
 212 = { name = "StationName" }
 224 = { postfix = true }
+240 = { size = 8 }
+241 = { size = 8 }
+242 = { size = 8 }
 270 = { size = 16 }
 271 = { size = 16, postfix = true }
 282 = { name = "SeparationReasonForSeparation" }

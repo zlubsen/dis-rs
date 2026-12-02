@@ -1,6 +1,6 @@
 use super::{
-    escape_description, format_field_name, format_name, format_name_postfix, Bitfield, BitfieldItem, Enum,
-    EnumItem, GenerationItem, OverrideXrefHandling, Overrides,
+    Bitfield, BitfieldItem, Enum, EnumItem, GenerationItem, OverrideXrefHandling, Overrides,
+    escape_description, format_field_name, format_name, format_name_postfix,
 };
 use proc_macro2::{Ident, Literal, TokenStream};
 use quote::{format_ident, quote};
@@ -49,7 +49,7 @@ pub fn generate(items: &[GenerationItem], overrides: &Overrides) -> TokenStream 
                 generated_items.push(tokens);
             }
             GenerationItem::Bitfield(b) => {
-                let tokens = generate_bitfield(b, lookup_xref);
+                let tokens = generate_bitfield(b, lookup_xref, overrides);
                 // println!("{tokens}");
                 // let _ast = syn::parse_file(&tokens.to_string()).unwrap();
                 generated_items.push(tokens);
@@ -490,13 +490,13 @@ fn quote_enum_default_impl(name_ident: &Ident, adaptive_record: bool) -> TokenSt
     )
 }
 
-fn generate_bitfield<'a, F>(item: &Bitfield, lookup_xref: F) -> TokenStream
+fn generate_bitfield<'a, F>(item: &Bitfield, lookup_xref: F, overrides: &Overrides) -> TokenStream
 where
     F: Fn(usize) -> Option<&'a GenerationItem>,
 {
     let decl = quote_bitfield_decl(item, &lookup_xref);
-    let from = quote_bitfield_from_impl(item, &lookup_xref); // struct from u32
-    let into = quote_bitfield_into_impl(item, &lookup_xref); // struct into u32
+    let from = quote_bitfield_from_impl(item, &lookup_xref, overrides); // struct from u32
+    let into = quote_bitfield_into_impl(item, &lookup_xref, overrides); // struct into u32
     let display = quote_bitfield_display_impl(item);
 
     quote!(
@@ -551,13 +551,18 @@ where
     generated_fields
 }
 
-fn quote_bitfield_from_impl<'a, F>(item: &Bitfield, lookup_xref: F) -> TokenStream
+fn quote_bitfield_from_impl<'a, F>(
+    item: &Bitfield,
+    lookup_xref: F,
+    overrides: &Overrides,
+) -> TokenStream
 where
     F: Fn(usize) -> Option<&'a GenerationItem>,
 {
     let formatted_name = format_name(item.name.as_str(), item.uid);
     let name_ident = format_ident!("{}", formatted_name);
-    let size_type = size_to_type(item.size);
+    let data_size = override_size!(overrides, item.uid, item.size);
+    let size_type = size_to_type(data_size);
     // println!(
     //     "bitfield {formatted_name} - size {} type {size_type}",
     //     item.size
@@ -617,15 +622,20 @@ where
     }).collect()
 }
 
-fn quote_bitfield_into_impl<'a, F>(item: &Bitfield, lookup_xref: F) -> TokenStream
+fn quote_bitfield_into_impl<'a, F>(
+    item: &Bitfield,
+    lookup_xref: F,
+    overrides: &Overrides,
+) -> TokenStream
 where
     F: Fn(usize) -> Option<&'a GenerationItem>,
 {
     let formatted_name = format_name(item.name.as_str(), item.uid);
     let name_ident = format_ident!("{}", formatted_name);
-    let size_type = size_to_type(item.size);
+    let data_size = override_size!(overrides, item.uid, item.size);
+    let size_type = size_to_type(data_size);
     let size_ident = format_ident!("{}", size_type);
-    let field_assignments = quote_bitfield_into_fields(&item.fields, item.size, lookup_xref);
+    let field_assignments = quote_bitfield_into_fields(&item.fields, data_size, lookup_xref);
     let field_names: Vec<TokenStream> = item
         .fields
         .iter()
@@ -634,7 +644,7 @@ where
             quote!(#ident)
         })
         .collect();
-    let base_size_literal = discriminant_literal(0, item.size);
+    let base_size_literal = discriminant_literal(0, data_size);
     let value_ident = if field_assignments.is_empty() {
         format_ident!("_value")
     } else {

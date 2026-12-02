@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `PointObjectState` PDU
+- `LinearObjectState` PDU
+- `ArealObjectState` PDU
+
 ### Changed
 
 - Separated the main generation 2 code into a separate crate: `dis-assemble-gen-2`
@@ -112,8 +116,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Convenience access methods to the common `state` and `is_frozen` fields on `EntityAppearance` and enum variants (
-  by [@MatthewS8](https://github.com/MatthewS8))
+- Convenience access methods to the common `state` and `is_frozen` fields on `EntityAppearance` and enum variants
+  (by [@MatthewS8](https://github.com/MatthewS8))
 - Support for Serde serialization/deserialization via `serde` feature flag
 - Added example for using serde_json to output PDUs as JSON
 
