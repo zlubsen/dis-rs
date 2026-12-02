@@ -1,9 +1,9 @@
 use crate::constants::{ARRAY_ELEMENT_IDENT, WRITER_MODULE_NAME};
 use crate::generation::models::{
-    generate_module_with_name, AdaptiveRecord, AdaptiveRecordField, Array, ArrayFieldEnum, BitRecord,
-    BitRecordField, BitRecordFieldEnum, EnumField, ExtensionRecord, ExtensionRecordFieldEnum,
-    FixedRecord, FixedRecordField, FixedStringField, GenerationItem, NumericField, OpaqueData,
-    Pdu, PduAndFixedRecordFieldsEnum, VariableString, VariableStringField,
+    AdaptiveRecord, AdaptiveRecordField, Array, ArrayFieldEnum, BitRecord, BitRecordField,
+    BitRecordFieldEnum, EnumField, ExtensionRecord, ExtensionRecordFieldEnum, FixedRecord,
+    FixedRecordField, FixedStringField, GenerationItem, NumericField, OpaqueData, Pdu,
+    PduAndFixedRecordFieldsEnum, VariableString, VariableStringField, generate_module_with_name,
 };
 use crate::pre_processing::{field_length_to_primitive, field_size_to_primitive_type, to_tokens};
 use itertools::Itertools;
@@ -148,19 +148,19 @@ pub(crate) fn generate_extension_record_body_writer(record: &ExtensionRecord) ->
 fn generate_pdu_and_fixed_record_field_writer(field: &PduAndFixedRecordFieldsEnum) -> TokenStream {
     match field {
         PduAndFixedRecordFieldsEnum::Numeric(f) => {
-            generate_numeric_field_writer(f, &to_tokens(&format!("self.{}", &f.field_name)))
+            generate_numeric_field_writer(f, &to_tokens(&format!("self.{}", f.field_name)))
         }
         PduAndFixedRecordFieldsEnum::Enum(f) => {
-            generate_enum_field_writer(f, &to_tokens(&format!("self.{}", &f.field_name)))
+            generate_enum_field_writer(f, &to_tokens(&format!("self.{}", f.field_name)))
         }
         PduAndFixedRecordFieldsEnum::FixedString(f) => {
-            generate_fixed_string_field_writer(f, &to_tokens(&format!("self.{}", &f.field_name)))
+            generate_fixed_string_field_writer(f, &to_tokens(&format!("self.{}", f.field_name)))
         }
         PduAndFixedRecordFieldsEnum::FixedRecord(f) => {
-            generate_fixed_record_field_writer(f, &to_tokens(&format!("self.{}", &f.field_name)))
+            generate_fixed_record_field_writer(f, &to_tokens(&format!("self.{}", f.field_name)))
         }
         PduAndFixedRecordFieldsEnum::BitRecord(f) => {
-            generate_bit_record_field_writer(f, &to_tokens(&format!("self.{}", &f.field_name)))
+            generate_bit_record_field_writer(f, &to_tokens(&format!("self.{}", f.field_name)))
         }
         PduAndFixedRecordFieldsEnum::AdaptiveRecord(f) => generate_adaptive_record_field_writer(f),
     }
@@ -169,20 +169,20 @@ fn generate_pdu_and_fixed_record_field_writer(field: &PduAndFixedRecordFieldsEnu
 fn generate_extension_record_field_writer(field: &ExtensionRecordFieldEnum) -> TokenStream {
     match field {
         ExtensionRecordFieldEnum::Numeric(f) => {
-            generate_numeric_field_writer(f, &to_tokens(&format!("self.{}", &f.field_name)))
+            generate_numeric_field_writer(f, &to_tokens(&format!("self.{}", f.field_name)))
         }
         ExtensionRecordFieldEnum::Enum(f) => {
-            generate_enum_field_writer(f, &to_tokens(&format!("self.{}", &f.field_name)))
+            generate_enum_field_writer(f, &to_tokens(&format!("self.{}", f.field_name)))
         }
         ExtensionRecordFieldEnum::FixedString(f) => {
-            generate_fixed_string_field_writer(f, &to_tokens(&format!("self.{}", &f.field_name)))
+            generate_fixed_string_field_writer(f, &to_tokens(&format!("self.{}", f.field_name)))
         }
         ExtensionRecordFieldEnum::VariableString(f) => generate_variable_string_field_writer(f),
         ExtensionRecordFieldEnum::FixedRecord(f) => {
-            generate_fixed_record_field_writer(f, &to_tokens(&format!("self.{}", &f.field_name)))
+            generate_fixed_record_field_writer(f, &to_tokens(&format!("self.{}", f.field_name)))
         }
         ExtensionRecordFieldEnum::BitRecord(f) => {
-            generate_bit_record_field_writer(f, &to_tokens(&format!("self.{}", &f.field_name)))
+            generate_bit_record_field_writer(f, &to_tokens(&format!("self.{}", f.field_name)))
         }
         ExtensionRecordFieldEnum::Array(f) => generate_array_field_writer(f),
         ExtensionRecordFieldEnum::AdaptiveRecord(f) => generate_adaptive_record_field_writer(f),

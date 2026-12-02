@@ -74,6 +74,7 @@ pub fn generate(items: &[GenerationItem], overrides: &Overrides) -> TokenStream 
         #[allow(clippy::useless_conversion)]
         #[allow(clippy::match_wildcard_for_single_variants)]
         #[allow(clippy::cast_possible_truncation)]
+        #[allow(clippy::similar_names)]
         #[allow(arithmetic_overflow, reason = "Shifting for bitfields")]
         pub mod enumerations {
             use std::fmt::{Display, Formatter};

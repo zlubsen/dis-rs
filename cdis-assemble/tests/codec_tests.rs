@@ -8,7 +8,7 @@ use cdis_assemble::records::model::{
     CdisEntityMarking, CdisHeader, CdisProtocolVersion, CdisTimeUnits, CdisTimestamp,
     LinearVelocity, Orientation, UnitsDekameters, WorldCoordinates,
 };
-use cdis_assemble::types::model::{SVINT16, SVINT24, UVINT8, UVINT16, UVINT32};
+use cdis_assemble::types::model::{SVINT16, SVINT24, UVINT16, UVINT32, UVINT8};
 use cdis_assemble::{BitBuffer, BodyProperties, CdisBody, CdisPdu, SerializeCdisPdu};
 use dis_rs::BodyRaw;
 use dis_rs::designator::model::Designator;
@@ -1150,8 +1150,7 @@ fn codec_consistency_designator_full_mode() {
         .with_linear_acceleration(VectorF32::new(0.0, 0.0, 0.0))
         .build()
         .into_pdu_body();
-    let dis_header =
-        PduHeader::new_v7(7, PduType::Designator).with_pdu_status(PduStatus::default());
+    let dis_header = PduHeader::new_v7(7, PduType::Laser).with_pdu_status(PduStatus::default());
     let dis_pdu_in = Pdu::finalize_from_parts(dis_header, dis_body, dis_header.timestamp);
 
     let (cdis_pdu, _state_result) =

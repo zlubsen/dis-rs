@@ -99,7 +99,7 @@ pub(crate) fn cdis_body(
             PduType::EventReport => event_report_body(input)?,
             PduType::Comment => comment_body(input)?,
             PduType::ElectromagneticEmission => electromagnetic_emission_body(input)?,
-            PduType::Designator => designator_body(input)?,
+            PduType::Laser => designator_body(input)?,
             PduType::Transmitter => transmitter_body(input)?,
             PduType::Signal => signal_body(input)?,
             PduType::Receiver => receiver_body(input)?,

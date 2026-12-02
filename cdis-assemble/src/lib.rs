@@ -297,7 +297,7 @@ impl Supported for PduType {
                 | PduType::EventReport
                 | PduType::Comment
                 | PduType::ElectromagneticEmission
-                | PduType::Designator
+                | PduType::Laser
                 | PduType::Transmitter
                 | PduType::Signal
                 | PduType::Receiver
@@ -339,7 +339,7 @@ impl Implemented for PduType {
                 | PduType::EventReport
                 | PduType::Comment
                 | PduType::ElectromagneticEmission
-                | PduType::Designator
+                | PduType::Laser
                 | PduType::Transmitter
                 | PduType::Signal
                 | PduType::Receiver
@@ -372,7 +372,7 @@ mod tests {
         assert!(PduType::EventReport.is_supported());
         assert!(PduType::Comment.is_supported());
         assert!(PduType::ElectromagneticEmission.is_supported());
-        assert!(PduType::Designator.is_supported());
+        assert!(PduType::Laser.is_supported());
         assert!(PduType::Transmitter.is_supported());
         assert!(PduType::Signal.is_supported());
         assert!(PduType::Receiver.is_supported());
@@ -385,7 +385,7 @@ mod tests {
         assert!(!PduType::ResupplyCancel.is_supported());
         assert!(!PduType::RepairComplete.is_supported());
         assert!(!PduType::RepairResponse.is_supported());
-        assert!(!PduType::UnderwaterAcoustic.is_supported());
+        assert!(!PduType::Acoustic.is_supported());
         assert!(!PduType::SupplementalEmissionEntityState.is_supported());
         assert!(!PduType::IntercomSignal.is_supported());
         assert!(!PduType::IntercomControl.is_supported());
@@ -451,7 +451,7 @@ mod tests {
         assert!(PduType::EventReport.is_implemented());
         assert!(PduType::Comment.is_implemented());
         assert!(PduType::ElectromagneticEmission.is_implemented());
-        assert!(PduType::Designator.is_implemented());
+        assert!(PduType::Laser.is_implemented());
         assert!(PduType::Transmitter.is_implemented());
         assert!(PduType::Signal.is_implemented());
         assert!(PduType::Receiver.is_implemented());

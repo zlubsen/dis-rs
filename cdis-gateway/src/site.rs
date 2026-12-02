@@ -442,7 +442,7 @@ mod templates {
                 event_report_count: count_for_pdu_type(stats, PduType::EventReport),
                 comment_count: count_for_pdu_type(stats, PduType::Comment),
                 ee_count: count_for_pdu_type(stats, PduType::ElectromagneticEmission),
-                designator_count: count_for_pdu_type(stats, PduType::Designator),
+                designator_count: count_for_pdu_type(stats, PduType::Laser),
                 transmitter_count: count_for_pdu_type(stats, PduType::Transmitter),
                 signal_count: count_for_pdu_type(stats, PduType::Signal),
                 receiver_count: count_for_pdu_type(stats, PduType::Receiver),

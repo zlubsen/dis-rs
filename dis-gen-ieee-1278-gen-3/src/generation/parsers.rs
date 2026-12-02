@@ -1,10 +1,10 @@
 use crate::constants::{EXTENSION_RECORD_TYPE, PARSER_MODULE_NAME, PDU_TYPE};
 use crate::generation::models::{
-    generate_module_with_name, AdaptiveRecord, AdaptiveRecordField, Array, ArrayFieldEnum, BitRecord,
-    BitRecordField, BitRecordFieldEnum, BoolBitField, EnumBitField, EnumField,
-    ExtensionRecord, ExtensionRecordFieldEnum, FixedRecord, FixedRecordField, FixedStringField,
-    GenerationItem, IntBitField, NumericField, OpaqueData, Pdu, PduAndFixedRecordFieldsEnum,
-    VariableString, VariableStringField,
+    AdaptiveRecord, AdaptiveRecordField, Array, ArrayFieldEnum, BitRecord, BitRecordField,
+    BitRecordFieldEnum, BoolBitField, EnumBitField, EnumField, ExtensionRecord,
+    ExtensionRecordFieldEnum, FixedRecord, FixedRecordField, FixedStringField, GenerationItem,
+    IntBitField, NumericField, OpaqueData, Pdu, PduAndFixedRecordFieldsEnum, VariableString,
+    VariableStringField, generate_module_with_name,
 };
 use crate::pre_processing::{
     field_length_to_primitive, field_size_to_primitive_type, finalise_type, to_tokens,
@@ -356,6 +356,7 @@ pub(crate) fn generate_bit_record_parser(record: &BitRecord) -> TokenStream {
         .collect::<Vec<TokenStream>>();
 
     quote! {
+        #[allow(clippy::unreadable_literal)]
         impl From<#size_primitive> for #type_path::#type_name {
             fn from(value: #size_primitive) -> Self {
                 #field_extractors
@@ -396,6 +397,7 @@ fn generate_enum_bit_field_parser(field: &EnumBitField) -> TokenStream {
     };
 
     quote! {
+        #[allow(clippy::unreadable_literal)]
         let #field_name = ((value >> #shift_literal ) & #bitmask_literal) as #bit_type;
         let #field_name = #final_type::from(#field_name);
     }
