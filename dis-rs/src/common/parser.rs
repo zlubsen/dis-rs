@@ -2,6 +2,7 @@ use crate::acknowledge_r::parser::acknowledge_r_body;
 use crate::action_request_r::parser::action_request_r_body;
 use crate::action_response_r::parser::action_response_r_body;
 use crate::aggregate_state::parser::aggregate_state_body;
+use crate::areal_object_state::parser::areal_object_state_body;
 use crate::comment_r::parser::comment_r_body;
 use crate::common::acknowledge::parser::acknowledge_body;
 use crate::common::action_request::parser::action_request_body;
@@ -49,8 +50,9 @@ use crate::enumerations::{
     AttachedParts, ChangeIndicator, EntityAssociationAssociationStatus,
     EntityAssociationGroupMemberType, EntityAssociationPhysicalAssociationType,
     EntityAssociationPhysicalConnectionType, ObjectKind, ObjectStateAppearanceGeneral,
-    ObjectStateModificationLinearObject, ObjectStateModificationPointObject,
-    SeparationPreEntityIndicator, SeparationReasonForSeparation, VariableParameterRecordType,
+    ObjectStateModificationArealObject, ObjectStateModificationLinearObject,
+    ObjectStateModificationPointObject, SeparationPreEntityIndicator,
+    SeparationReasonForSeparation, VariableParameterRecordType,
 };
 use crate::enumerations::{
     Country, EntityKind, ExplosiveMaterialCategories, MunitionDescriptorFuse,
@@ -282,7 +284,7 @@ fn pdu_body(header: &PduHeader) -> impl Fn(&[u8]) -> IResult<&[u8], PduBody> + '
             // PduType::GriddedData => {}
             PduType::PointObjectState => point_object_state_body(input)?,
             PduType::LinearObjectState => linear_object_state_body(input)?,
-            // PduType::ArealObjectState => {}
+            PduType::ArealObjectState => areal_object_state_body(input)?,
             // PduType::TSPI => {}
             // PduType::Appearance => {}
             // PduType::ArticulatedParts => {}
@@ -859,6 +861,16 @@ pub(crate) fn object_state_modification_linear_object(
     Ok((
         input,
         ObjectStateModificationLinearObject::from(object_state_modification_linear_object),
+    ))
+}
+
+pub(crate) fn object_state_modification_areal_object(
+    input: &[u8],
+) -> IResult<&[u8], ObjectStateModificationArealObject> {
+    let (input, object_state_modification_areal_object) = be_u8(input)?;
+    Ok((
+        input,
+        ObjectStateModificationArealObject::from(object_state_modification_areal_object),
     ))
 }
 

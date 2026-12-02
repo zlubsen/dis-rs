@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `PointObjectState` PDU
 - `LinearObjectState` PDU
+- `ArealObjectState` PDU
 
 ### Changed
 

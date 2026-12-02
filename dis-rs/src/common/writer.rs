@@ -9,8 +9,9 @@ use crate::common::model::{Pdu, PduBody, PduHeader};
 use crate::common::{Serialize, SerializePdu, SupportedVersion};
 use crate::constants::{EIGHT_OCTETS, FOUR_OCTETS, ONE_BYTE_IN_BITS, PDU_HEADER_LEN_BYTES};
 use crate::enumerations::{
-    ObjectStateAppearanceGeneral, ObjectStateModificationLinearObject,
-    ObjectStateModificationPointObject, ProtocolVersion, VariableParameterRecordType,
+    ObjectStateAppearanceGeneral, ObjectStateModificationArealObject,
+    ObjectStateModificationLinearObject, ObjectStateModificationPointObject, ProtocolVersion,
+    VariableParameterRecordType,
 };
 use crate::model::{RecordSet, RecordSpecification, SupplyQuantity};
 use bytes::{BufMut, BytesMut};
@@ -104,7 +105,7 @@ impl Pdu {
             // PduBody::GriddedData(body) => { body.serialize_pdu(version, buf) }
             PduBody::PointObjectState(body) => body.serialize_pdu(version, buf),
             PduBody::LinearObjectState(body) => body.serialize_pdu(version, buf),
-            // PduBody::ArealObjectState(body) => { body.serialize_pdu(version, buf) }
+            PduBody::ArealObjectState(body) => body.serialize_pdu(version, buf),
             // PduBody::TSPI(body) => { body.serialize_pdu(version, buf) }
             // PduBody::Appearance(body) => { body.serialize_pdu(version, buf) }
             // PduBody::ArticulatedParts(body) => { body.serialize_pdu(version, buf) }
@@ -434,6 +435,13 @@ impl Serialize for ObjectStateModificationPointObject {
 }
 
 impl Serialize for ObjectStateModificationLinearObject {
+    fn serialize(&self, buf: &mut BytesMut) -> u16 {
+        buf.put_u8((*self).into());
+        1
+    }
+}
+
+impl Serialize for ObjectStateModificationArealObject {
     fn serialize(&self, buf: &mut BytesMut) -> u16 {
         buf.put_u8((*self).into());
         1

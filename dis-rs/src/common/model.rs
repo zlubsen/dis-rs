@@ -7,6 +7,7 @@ use crate::comment_r::model::CommentR;
 use crate::common::acknowledge::model::Acknowledge;
 use crate::common::action_request::model::ActionRequest;
 use crate::common::action_response::model::ActionResponse;
+use crate::common::areal_object_state::model::ArealObjectState;
 use crate::common::attribute::model::Attribute;
 use crate::common::collision::model::Collision;
 use crate::common::collision_elastic::model::CollisionElastic;
@@ -234,7 +235,7 @@ pub enum PduBody {
     GriddedData,
     PointObjectState(PointObjectState),
     LinearObjectState(LinearObjectState),
-    ArealObjectState,
+    ArealObjectState(ArealObjectState),
     TSPI,
     Appearance,
     ArticulatedParts,
@@ -313,7 +314,7 @@ impl BodyInfo for PduBody {
             PduBody::GriddedData => 0,
             PduBody::PointObjectState(body) => body.body_length(),
             PduBody::LinearObjectState(body) => body.body_length(),
-            PduBody::ArealObjectState => 0,
+            PduBody::ArealObjectState(body) => body.body_length(),
             PduBody::TSPI => 0,
             PduBody::Appearance => 0,
             PduBody::ArticulatedParts => 0,
@@ -391,7 +392,7 @@ impl BodyInfo for PduBody {
             PduBody::GriddedData => PduType::GriddedData,
             PduBody::PointObjectState(body) => body.body_type(),
             PduBody::LinearObjectState(body) => body.body_type(),
-            PduBody::ArealObjectState => PduType::ArealObjectState,
+            PduBody::ArealObjectState(body) => body.body_type(),
             PduBody::TSPI => PduType::TSPI,
             PduBody::Appearance => PduType::Appearance,
             PduBody::ArticulatedParts => PduType::ArticulatedParts,
@@ -472,7 +473,7 @@ impl Interaction for PduBody {
             PduBody::GriddedData => None,
             PduBody::PointObjectState(body) => body.originator(),
             PduBody::LinearObjectState(body) => body.originator(),
-            PduBody::ArealObjectState => None,
+            PduBody::ArealObjectState(body) => body.originator(),
             PduBody::TSPI => None,
             PduBody::Appearance => None,
             PduBody::ArticulatedParts => None,
@@ -551,7 +552,7 @@ impl Interaction for PduBody {
             PduBody::GriddedData => None,
             PduBody::PointObjectState(body) => body.receiver(),
             PduBody::LinearObjectState(body) => body.receiver(),
-            PduBody::ArealObjectState => None,
+            PduBody::ArealObjectState(body) => body.receiver(),
             PduBody::TSPI => None,
             PduBody::Appearance => None,
             PduBody::ArticulatedParts => None,
@@ -1084,6 +1085,8 @@ pub struct Location {
 }
 
 impl Location {
+    pub const LENGTH: u16 = 24;
+
     #[must_use]
     pub fn new(x: f64, y: f64, z: f64) -> Self {
         Location {

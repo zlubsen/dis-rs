@@ -65,7 +65,7 @@ Here is an overview of the `DIS` `PDU`s/features supported by `dis-rs`:
 | GriddedData                     |        :x:         |
 | PointObjectState                | :heavy_check_mark: |
 | LinearObjectState               | :heavy_check_mark: |
-| ArealObjectState                |        :x:         |
+| ArealObjectState                | :heavy_check_mark: |
 | TSPI                            |        :x:         |
 | Appearance                      |        :x:         |
 | ArticulatedParts                |        :x:         |

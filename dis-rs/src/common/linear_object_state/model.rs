@@ -64,7 +64,7 @@ impl Interaction for LinearObjectState {
         None
     }
 
-    fn receiver(&self) -> Option<&crate::model::EntityId> {
+    fn receiver(&self) -> Option<&EntityId> {
         None
     }
 }

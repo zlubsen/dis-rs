@@ -43,7 +43,7 @@ impl BodyRaw for PointObjectState {
         Self::Builder::new_from_body(self)
     }
 
-    fn into_pdu_body(self) -> crate::model::PduBody {
+    fn into_pdu_body(self) -> PduBody {
         PduBody::PointObjectState(self)
     }
 }
