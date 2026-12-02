@@ -10,3 +10,6 @@ tracing-subscriber = { version = "0.3.19", features = ["env-filter"] }
 gateway-core = { path = "../../gateway-core" }
 bytes = "1.10.0"
 tokio = "1.43.0"
+
+[lints]
+workspace = true

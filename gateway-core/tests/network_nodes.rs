@@ -9,6 +9,10 @@ use tokio::net::{TcpListener, TcpStream, UdpSocket};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn udp() {
+    const DELAY: u64 = 500;
+    const NODE_ADDRESS: &str = "127.0.0.1:5555";
+    const REMOTE_SOCKET_ADDRESS: &str = "127.0.0.1:6666";
+
     let spec = r#"
         [[ nodes ]]
         type = "udp"
@@ -31,10 +35,6 @@ async fn udp() {
         incoming = "UDP"
         outgoing = "PassThrough"
     "#;
-
-    const DELAY: u64 = 500;
-    const NODE_ADDRESS: &str = "127.0.0.1:5555";
-    const REMOTE_SOCKET_ADDRESS: &str = "127.0.0.1:6666";
 
     let mut infra_runtime_builder = InfraBuilder::new();
     if let Err(err) = infra_runtime_builder.build_from_str(spec) {
@@ -84,20 +84,22 @@ async fn udp() {
         let _ = cmd_tx.send(Command::Quit);
     });
 
-    let runner_handles = run_from_builder(infra_runtime_builder).await.unwrap().await;
+    let runner_handles = run_from_builder(infra_runtime_builder).unwrap().await;
 
-    runner_handles
-        .iter()
-        .for_each(|handle| assert!(handle.is_ok(), "Runtime not stopped correctly"));
+    for handle in &runner_handles {
+        assert!(handle.is_ok(), "Runtime not stopped correctly");
+    }
 
     let res = stimulus_handle.await;
     assert!(res.is_ok());
     res.unwrap();
 }
 
-#[ignore]
 #[tokio::test(flavor = "multi_thread")]
 async fn tcp_server() {
+    const DELAY: u64 = 500;
+    const SERVER_ADDRESS: &str = "127.0.0.1:3030";
+
     let spec = r#"
         [[ nodes ]]
         type = "tcp_server"
@@ -117,9 +119,6 @@ async fn tcp_server() {
         incoming = "TCP Server"
         outgoing = "PassThrough"
     "#;
-
-    const DELAY: u64 = 500;
-    const SERVER_ADDRESS: &str = "127.0.0.1:3030";
 
     let mut infra_runtime_builder = InfraBuilder::new();
     if let Err(err) = infra_runtime_builder.build_from_str(spec) {
@@ -145,7 +144,7 @@ async fn tcp_server() {
         let _ = input_tx.send(Bytes::copy_from_slice(message.as_bytes()));
 
         let tcp_out_received = match tcp_rx.readable().await {
-            Ok(_) => tcp_rx.try_read(&mut receive_buffer),
+            Ok(()) => tcp_rx.try_read(&mut receive_buffer),
             Err(err) => Err(err),
         };
 
@@ -184,11 +183,11 @@ async fn tcp_server() {
         let _ = cmd_tx.send(Command::Quit);
     });
 
-    let runner_handles = run_from_builder(infra_runtime_builder).await.unwrap().await;
+    let runner_handles = run_from_builder(infra_runtime_builder).unwrap().await;
 
-    runner_handles
-        .iter()
-        .for_each(|handle| assert!(handle.is_ok(), "Runtime not stopped correctly"));
+    for handle in &runner_handles {
+        assert!(handle.is_ok(), "Runtime not stopped correctly");
+    }
 
     let res = stimulus_handle.await;
     assert!(res.is_ok());
@@ -197,6 +196,9 @@ async fn tcp_server() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn tcp_client() {
+    const DELAY: u64 = 500;
+    const SERVER_ADDRESS: &str = "127.0.0.1:3003";
+
     let spec = r#"
         [[ nodes ]]
         type = "tcp_client"
@@ -216,10 +218,6 @@ async fn tcp_client() {
         incoming = "TCP Client"
         outgoing = "PassThrough"
     "#;
-
-    const DELAY: u64 = 500;
-    const SERVER_ADDRESS: &str = "127.0.0.1:3003";
-
     let mut infra_runtime_builder = InfraBuilder::new();
     if let Err(err) = infra_runtime_builder.build_from_str(spec) {
         panic!("{err}");
@@ -274,11 +272,11 @@ async fn tcp_client() {
     });
 
     tokio::time::sleep(Duration::from_millis(DELAY)).await; // give stimulus time to setup the TCP Server
-    let runner_handles = run_from_builder(infra_runtime_builder).await.unwrap().await;
+    let runner_handles = run_from_builder(infra_runtime_builder).unwrap().await;
 
-    runner_handles
-        .iter()
-        .for_each(|handle| assert!(handle.is_ok(), "Runtime not stopped correctly"));
+    for handle in &runner_handles {
+        assert!(handle.is_ok(), "Runtime not stopped correctly");
+    }
 
     let res = stimulus_handle.await;
     assert!(res.is_ok());

@@ -2,13 +2,17 @@ use crate::DisError;
 use crate::common::model::{
     ArticulatedPart, AttachedPart, BeamData, ClockTime, EntityAssociationParameter, EntityId,
     EntityTypeParameter, EventId, ExpendableDescriptor, ExplosionDescriptor, FixedDatum, Location,
-    MunitionDescriptor, Orientation, SeparationParameter, SimulationAddress, VariableDatum,
-    VariableParameter, VectorF32, length_padded_to_num,
+    MunitionDescriptor, ObjectId, ObjectType, Orientation, SeparationParameter, SimulationAddress,
+    VariableDatum, VariableParameter, VectorF32, length_padded_to_num,
 };
 use crate::common::model::{Pdu, PduBody, PduHeader};
 use crate::common::{Serialize, SerializePdu, SupportedVersion};
 use crate::constants::{EIGHT_OCTETS, FOUR_OCTETS, ONE_BYTE_IN_BITS, PDU_HEADER_LEN_BYTES};
-use crate::enumerations::{ProtocolVersion, VariableParameterRecordType};
+use crate::enumerations::{
+    ObjectStateAppearanceGeneral, ObjectStateModificationArealObject,
+    ObjectStateModificationLinearObject, ObjectStateModificationPointObject, ProtocolVersion,
+    VariableParameterRecordType,
+};
 use crate::model::{RecordSet, RecordSpecification, SupplyQuantity};
 use bytes::{BufMut, BytesMut};
 
@@ -99,9 +103,9 @@ impl Pdu {
             // PduBody::MinefieldResponseNACK(body) => { body.serialize_pdu(version, buf) }
             // PduBody::EnvironmentalProcess(body) => { body.serialize_pdu(version, buf) }
             // PduBody::GriddedData(body) => { body.serialize_pdu(version, buf) }
-            // PduBody::PointObjectState(body) => { body.serialize_pdu(version, buf) }
-            // PduBody::LinearObjectState(body) => { body.serialize_pdu(version, buf) }
-            // PduBody::ArealObjectState(body) => { body.serialize_pdu(version, buf) }
+            PduBody::PointObjectState(body) => body.serialize_pdu(version, buf),
+            PduBody::LinearObjectState(body) => body.serialize_pdu(version, buf),
+            PduBody::ArealObjectState(body) => body.serialize_pdu(version, buf),
             // PduBody::TSPI(body) => { body.serialize_pdu(version, buf) }
             // PduBody::Appearance(body) => { body.serialize_pdu(version, buf) }
             // PduBody::ArticulatedParts(body) => { body.serialize_pdu(version, buf) }
@@ -138,9 +142,17 @@ impl Pdu {
 
 impl Serialize for EntityId {
     fn serialize(&self, buf: &mut BytesMut) -> u16 {
-        let num_bytes = self.simulation_address.serialize(buf);
+        let simulation_address_bytes = self.simulation_address.serialize(buf);
         buf.put_u16(self.entity_id);
-        num_bytes + 2
+        simulation_address_bytes + 2
+    }
+}
+
+impl Serialize for ObjectId {
+    fn serialize(&self, buf: &mut BytesMut) -> u16 {
+        let simulation_address_bytes = self.simulation_address.serialize(buf);
+        buf.put_u16(self.object_id);
+        simulation_address_bytes + 2
     }
 }
 
@@ -184,6 +196,16 @@ impl Serialize for Orientation {
         buf.put_f32(self.theta);
         buf.put_f32(self.phi);
         12
+    }
+}
+
+impl Serialize for ObjectType {
+    fn serialize(&self, buf: &mut BytesMut) -> u16 {
+        buf.put_u8(self.domain.into());
+        buf.put_u8(self.kind.into());
+        buf.put_u8(self.category);
+        buf.put_u8(self.subcategory);
+        4
     }
 }
 
@@ -402,6 +424,34 @@ impl Serialize for RecordSet {
         buf.put_bytes(0u8, padded_record.padding_length);
 
         16 + records_bytes + padded_record.padding_length as u16
+    }
+}
+
+impl Serialize for ObjectStateModificationPointObject {
+    fn serialize(&self, buf: &mut BytesMut) -> u16 {
+        buf.put_u8((*self).into());
+        1
+    }
+}
+
+impl Serialize for ObjectStateModificationLinearObject {
+    fn serialize(&self, buf: &mut BytesMut) -> u16 {
+        buf.put_u8((*self).into());
+        1
+    }
+}
+
+impl Serialize for ObjectStateModificationArealObject {
+    fn serialize(&self, buf: &mut BytesMut) -> u16 {
+        buf.put_u8((*self).into());
+        1
+    }
+}
+
+impl Serialize for ObjectStateAppearanceGeneral {
+    fn serialize(&self, buf: &mut BytesMut) -> u16 {
+        buf.put_u16((*self).into());
+        2
     }
 }
 

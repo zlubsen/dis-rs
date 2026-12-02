@@ -18,6 +18,9 @@ use tracing_subscriber::EnvFilter;
 /// while normally the spec would be in a normal `File`
 /// Which one would call using `runtime.build_from_path(path_to_file)`
 fn main() {
+    const QUIT_DELAY: u64 = 4;
+    const SEND_DELAY: u64 = QUIT_DELAY / 2;
+
     tracing_subscriber::fmt()
         .pretty()
         // set logging level using environment variable; defaults to ERROR
@@ -87,9 +90,6 @@ fn main() {
             downcast_external_output::<Bytes>(infra_runtime_builder.external_output()).unwrap();
     }
 
-    const QUIT_DELAY: u64 = 4;
-    const SEND_DELAY: u64 = QUIT_DELAY / 2;
-
     // Now we can start the configured infrastructure using the async `run_from_builder` function, on a Tokio runtime.
     // Additional tasks need to be spawned to use the coordination and external I/O channels.
     if let Err(err) = runtime.block_on(async {
@@ -129,7 +129,7 @@ fn main() {
 
         info!("Spawn the nodes");
         // Spawn the actual nodes; This returns a JoinAll list with task handles, which can be awaited when needed.
-        let join_all = run_from_builder(infra_runtime_builder).await?;
+        let join_all = run_from_builder(infra_runtime_builder)?;
         // Thus await runtime completion, we send a Command::Quit concurrently after some time to stop in the cmd_handle.
         let _runtime_result = join_all.await;
 

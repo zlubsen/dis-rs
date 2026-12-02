@@ -17,6 +17,9 @@ use tracing_subscriber::EnvFilter;
 /// Which one would call using `runtime.build_from_path(path_to_file)`
 #[tokio::main]
 async fn main() {
+    const DELAY: u64 = 500;
+    const SERVER_ADDRESS: &str = "127.0.0.1:3030";
+
     tracing_subscriber::fmt()
         .pretty()
         // set logging level using environment variable; defaults to ERROR
@@ -51,9 +54,6 @@ async fn main() {
     // let runtime =
     //     default_tokio_runtime().expect("Expected tokio runtime to be created successfully.");
 
-    const DELAY: u64 = 500;
-    const SERVER_ADDRESS: &str = "127.0.0.1:3030";
-
     let mut infra_runtime_builder = InfraBuilder::new();
     match infra_runtime_builder.build_from_str(spec) {
         Err(err) => {
@@ -87,7 +87,7 @@ async fn main() {
 
         trace!("Stimulus: waiting for TCP Client to become readable");
         let tcp_out_received = match tcp_rx.readable().await {
-            Ok(_) => tcp_rx.try_read(&mut receive_buffer),
+            Ok(()) => tcp_rx.try_read(&mut receive_buffer),
             Err(err) => Err(err),
         };
 
@@ -136,12 +136,12 @@ async fn main() {
     });
 
     trace!("Spawning all node tasks");
-    let runner_handles = run_from_builder(infra_runtime_builder).await.unwrap().await;
+    let runner_handles = run_from_builder(infra_runtime_builder).unwrap().await;
 
     trace!("Awaiting nodes completion");
-    runner_handles
-        .iter()
-        .for_each(|handle| assert!(handle.is_ok(), "Runtime not stopped correctly"));
+    for handle in &runner_handles {
+        assert!(handle.is_ok(), "Runtime not stopped correctly");
+    }
 
     trace!("Awaiting stimulus completion");
     let res = stimulus_handle.await;

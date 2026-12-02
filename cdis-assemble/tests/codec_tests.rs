@@ -986,7 +986,10 @@ fn codec_consistency_comment() {
         CdisPdu::encode(&dis_pdu_in, &mut encoder_state, &codec_options);
 
     if let CdisBody::Comment(comment) = &cdis_pdu.body {
-        assert!(comment.datum_specification.fixed_datum_records.is_empty());
+        assert_eq!(
+            comment.datum_specification.fixed_datum_records,
+            [] as [FixedDatum; 0]
+        );
     }
 
     let (dis_pdu_out, _state_result) = cdis_pdu.decode(&mut decoder_state, &codec_options);

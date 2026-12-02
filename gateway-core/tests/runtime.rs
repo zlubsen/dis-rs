@@ -36,7 +36,7 @@ async fn build_valid_spec() {
         let _ = cmd_tx.send(Command::Quit);
     });
 
-    let runtime_result = run_from_builder(infra_builder).await;
+    let runtime_result = run_from_builder(infra_builder);
 
     assert!(runtime_result.is_ok());
     let _ = cmd_task_handle.await;
@@ -44,8 +44,8 @@ async fn build_valid_spec() {
 
 #[tokio::test]
 async fn build_empty_spec() {
-    let spec = r#"
-    "#;
+    let spec = r"
+    ";
 
     let mut infra_builder = InfraBuilder::new();
     let error = infra_builder.build_from_str(spec).unwrap_err();
@@ -281,7 +281,7 @@ async fn build_spec_external_channels() {
         let _ = cmd_tx.send(Command::Quit);
     });
 
-    let runtime_result = run_from_builder(infra_builder).await;
+    let runtime_result = run_from_builder(infra_builder);
 
     assert!(runtime_result.is_ok());
     let _ = cmd_task_handle.await;

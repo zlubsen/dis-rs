@@ -8,6 +8,9 @@ use tracing::{error, info};
 use tracing_subscriber::EnvFilter;
 
 fn main() {
+    const QUIT_DELAY: u64 = 1;
+    const SEND_DELAY: u64 = QUIT_DELAY / 2;
+
     tracing_subscriber::fmt()
         .pretty()
         // set logging level using environment variable; defaults to ERROR
@@ -53,9 +56,6 @@ fn main() {
     let input_tx = input_tx.unwrap();
     let mut output_rx = output_rx.unwrap();
 
-    const QUIT_DELAY: u64 = 1;
-    const SEND_DELAY: u64 = QUIT_DELAY / 2;
-
     // Now we can start the configured infrastructure using the async `run_from_builder` function, on a Tokio runtime.
     // Additional tasks need to be spawned to use the coordination and external I/O channels.
     if let Err(err) = runtime.block_on(async {
@@ -93,7 +93,7 @@ fn main() {
             info!("Received the message: {}", out);
         });
 
-        let join_all = run_from_builder(infra_runtime_builder).await?;
+        let join_all = run_from_builder(infra_runtime_builder)?;
         let _runtime_result = join_all.await;
 
         let _ = input_handle.await;
@@ -175,7 +175,7 @@ mod example_node {
         pub factor: Option<isize>,
     }
 
-    /// Create a ...NodeData struct that is used to set up the basics of the node, based on the ...NodeSpec.
+    /// Create a ...[`NodeData`] struct that is used to set up the basics of the node, based on the ...[`NodeSpec`].
     /// For this example, beside the `BaseNode` that holds the common data fields for a Node,
     /// we have a field that holds the specified multiplication factor.
     ///
@@ -189,17 +189,17 @@ mod example_node {
         outgoing: Sender<isize>,
     }
 
-    /// The ...NodeRunner struct is what is used inside the runtime. ...NodeData substructures are flattened.
+    /// The ...[`NodeRunner`] struct is what is used inside the runtime. ...[`NodeData`] substructures are flattened.
     /// Specification fields are (to be) converted to the format needed at runtime,
     /// such as an IP address to a `SocketAddr`.
     ///
-    /// The ...NodeRunner also adds the data structure to hold runtime statistics.
+    /// The ...[`NodeRunner`] also adds the data structure to hold runtime statistics.
     /// Minimally this is a `BaseStatistics` struct, but could be customized to hold other statistics.
     /// It is recommended to create methods on the custom struct to handle counting stuff when major events happen,
     /// such as receiving an incoming message, sending an outgoing message, similar to how `BaseStatistics` does this.
     ///
-    /// Technically the difference between a ...NodeData and ...NodeRunner is also that
-    /// NodeData needs to be a trait object, which NodeRunners cannot be as they are spawned into Futures and have associated types.
+    /// Technically the difference between a ...[`NodeData`] and ...[`NodeRunner`] is also that
+    /// [`NodeData`] needs to be a trait object, which [`NodeRunner`]s cannot be as they are spawned into Futures and have associated types.
     pub struct MultiplyIsizeNodeRunner {
         instance_id: InstanceId,
         name: String,
@@ -207,7 +207,7 @@ mod example_node {
         statistics: BaseStatistics,
     }
 
-    /// The `NodeData` trait impl allows a NodeData to be connected to
+    /// The [`NodeData`] trait impl allows a [`NodeData`] to be connected to
     /// other nodes based on the specification by the runtime.
     ///
     /// Much of the boilerplate for this trait impl is handled by the
@@ -215,14 +215,14 @@ mod example_node {
     ///
     /// `node_data_impl!` takes six parameters
     /// - the data type that the node accepts
-    /// - the field of the incoming channel in the NodeData struct
-    /// - the field of the outgoing channel in the NodeData struct
-    /// - the field of the node id / instance id in the NodeData struct
-    /// - the field of the node name in the NodeData struct
-    /// - the concrete type of the NodeRunner that this Node uses.
+    /// - the field of the incoming channel in the [`NodeData`] struct
+    /// - the field of the outgoing channel in the [`NodeData`] struct
+    /// - the field of the node id / instance id in the [`NodeData`] struct
+    /// - the field of the node name in the [`NodeData`] struct
+    /// - the concrete type of the [`NodeRunner`] that this Node uses.
     impl NodeData for MultiplyIsizeNodeData {
         /// The `new()` associated function is used to create a valid instance of the `MultiplyIsizeNodeData`.
-        /// It is to parse the specification into a ...NodeSpec struct, and with that initialise the ...NodeData struct.
+        /// It is to parse the specification into a ...[`NodeSpec`] struct, and with that initialise the ...[`NodeData`] struct.
         fn new(
             instance_id: InstanceId,
             cmd_rx: Receiver<Command>,
@@ -276,7 +276,7 @@ mod example_node {
         /// The `spawn_with_data` function takes the associated `NodeData` type and
         /// spawns the actual task.
         ///
-        /// First the NodeData is converted into a NodeRunner, with could involve
+        /// First the [`NodeData`] is converted into a [`NodeRunner`], with could involve
         /// additional actions to create the runtime data structure (such as allocating buffers or what not).
         fn spawn_with_data(data: Self::Data) -> Result<JoinHandle<()>, CreationError> {
             let mut node_runner = Self {
@@ -295,7 +295,7 @@ mod example_node {
                         data.incoming,
                         data.outgoing,
                     )
-                    .await
+                    .await;
             }))
         }
 
@@ -346,7 +346,7 @@ mod example_node {
                     _ = output_stats_interval.tick() => {
                         if let Ok(json) = serde_json::to_string_pretty(&self.statistics) {
                             Self::emit_event(&event_tx,
-                                Event::SendStatistics(json))
+                                Event::SendStatistics(json));
                         }
                     }
                 }

@@ -502,7 +502,7 @@ mod tests {
             nom::number::complete::be_u32::<&[u8], nom::error::Error<&[u8]>>(expected.as_slice())
                 .map(|(slice, timestamp)| (slice, Timestamp::new(timestamp)))
                 .unwrap();
-        assert!(slice.is_empty());
+        assert_eq!(slice, [] as [u8; 0]);
         assert_eq!(timestamp_parse, timestamp);
 
         let mut buf = BytesMut::with_capacity(expected.len());

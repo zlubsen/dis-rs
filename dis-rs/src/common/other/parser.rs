@@ -137,7 +137,7 @@ mod tests {
             assert_eq!(pdu.body.len(), 10);
             assert_eq!(*pdu.body.first().unwrap(), 1u8);
         }
-        assert!(input.is_empty());
+        assert_eq!(input, [] as [u8; 0]);
     }
 
     #[test]
@@ -157,7 +157,7 @@ mod tests {
                 assert!(pdu.originating_entity_id.is_some());
             } // should fail
         }
-        assert!(input.is_empty());
+        assert_eq!(input, [] as [u8; 0]);
     }
 
     #[test]
@@ -186,6 +186,6 @@ mod tests {
                 assert!(pdu.receiving_entity_id.is_some());
             } // should fail
         }
-        assert!(input.is_empty());
+        assert_eq!(input, [] as [u8; 0]);
     }
 }

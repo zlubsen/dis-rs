@@ -22,7 +22,7 @@ const SISO_REF_FILE: &str = "./enumerations/SISO-REF-010.xml";
 ///
 /// Finally, some enums have variants that result in empty names (`""`) or duplicate names (such as 'Emitter Name').
 /// The bool flag will append `"_value"` to the name of the variant to make it unique
-const ENUM_UIDS: [(usize, Option<&str>, Option<usize>, bool); 152] = [
+const ENUM_UIDS: [(usize, Option<&str>, Option<usize>, bool); 153] = [
     (3, Some("ProtocolVersion"), None, false), // Protocol Version
     (4, Some("PduType"), None, false),         // PDU Type
     (5, Some("ProtocolFamily"), None, false),  // PDU Family
@@ -108,6 +108,7 @@ const ENUM_UIDS: [(usize, Option<&str>, Option<usize>, bool); 152] = [
     (212, Some("StationName"), None, false), // IsPartOf-Station Name
     (213, None, None, false),                // IsGroupOf-Grouped Entity Category
     (224, None, None, true),                 // Transfer Control-Transfer Type
+    (225, None, None, false),                // Object Kind
     (270, None, Some(16), false),            // Signal Encoding Class
     (271, None, Some(16), true),             // Signal Encoding Type
     (281, Some("APAStatus"), None, false),   // APA Parameter Index-APA Status
@@ -194,13 +195,43 @@ const ENUM_UIDS: [(usize, Option<&str>, Option<usize>, bool); 152] = [
     (889, None, None, false), // Damage Area
 ];
 
-const BITFIELD_UIDS: [RangeInclusive<usize>; 3] = [
-    450..=462, // Capabilities
-    // 483..=487, // Point Object Appearances
-    // 488..=489, // Linear Object Appearances
-    31..=43, // Appearances
-    68..=68, // StopFreeze Frozen Behavior
-             // 149..=149, // UA-Propulsion Plant Configuration -- does not compile as of yet
+// Array containing all the uids of bitfields that should be generated.
+/// Each entry is a tuple containing:
+/// - the uid,
+/// - an Optional string literal to override the name of the resulting bitfield,
+/// - an Optional data size (in bits),
+const BITFIELD_UIDS: [(usize, Option<&str>, Option<usize>); 31] = [
+    (31, None, None),     // Land Platform Appearance
+    (32, None, None),     // Air Platform Appearance
+    (33, None, None),     // Surface Platform Appearance
+    (34, None, None),     // Subsurface Platform Appearance
+    (35, None, None),     // Space Platform Appearance
+    (36, None, None),     // Munition Appearance
+    (37, None, None),     // Life Forms Appearance
+    (38, None, None),     // Environmental Appearance
+    (39, None, None),     // Cultural Feature Appearance
+    (40, None, None),     // Supply Appearance
+    (41, None, None),     // Radio Appearance
+    (42, None, None),     // Expendable Appearance
+    (43, None, None),     // Sensor/Emitter Appearance
+    (68, None, None),     // Stop/Freeze-Frozen Behavior
+    (229, None, None),    // Object State Appearance-General
+    (240, None, Some(8)), // Object State-Modification-Point Object
+    (241, None, Some(8)), // Object State-Modification-Linear Object
+    (242, None, Some(8)), // Object State-Modification-Areal Object
+    (450, None, None),    // Land Platform Capabilities
+    (451, None, None),    // Air Platform Capabilities
+    (452, None, None),    // Surface Platform Capabilities
+    (453, None, None),    // Subsurface Platform Capabilities
+    (454, None, None),    // Space Platform Capabilities
+    (455, None, None),    // Munition Capabilities
+    (456, None, None),    // Life Forms Capabilities
+    (457, None, None),    // Environmental Capabilities
+    (458, None, None),    // Cultural Feature Capabilities
+    (459, None, None),    // Supply Capabilities
+    (460, None, None),    // Radio Capabilities
+    (461, None, None),    // Expendable Capabilities
+    (462, None, None),    // Sensor/Emitter Capabilities
 ];
 
 /// Some enums cross-reference "record" elements.
@@ -299,6 +330,9 @@ pub struct BitfieldItem {
 }
 
 fn main() {
+    println!("cargo::rerun-if-changed=build.rs");
+    println!("cargo::rerun-if-changed={SISO_REF_FILE}");
+
     let mut reader = Reader::from_file(Path::new(SISO_REF_FILE)).unwrap();
     reader.config_mut().trim_text(true);
 
@@ -535,56 +569,43 @@ mod extraction {
     }
 
     fn extract_enum(element: &BytesStart, reader: &Reader<BufReader<File>>) -> Result<Enum, ()> {
-        let uid = if let Ok(Some(attr_uid)) = element.try_get_attribute(ELEMENT_ATTR_UID) {
-            Some(usize::from_str(&reader.decoder().decode(&attr_uid.value).unwrap()).unwrap())
-        } else {
-            None
-        };
-        let should_generate = ENUM_UIDS.iter().find(|&&tuple| tuple.0 == uid.unwrap());
+        let uid = element
+            .try_get_attribute(ELEMENT_ATTR_UID)
+            .map_err(|_| ())?
+            .map(|attribute| {
+                usize::from_str(&reader.decoder().decode(&attribute.value).unwrap()).unwrap()
+            })
+            .ok_or(())?;
 
-        if let Some(should_generate) = should_generate {
-            let name_override = should_generate.1;
-            let size_override = should_generate.2;
-            let postfix_items = should_generate.3;
+        let r#enum = ENUM_UIDS.iter().find(|r#enum| r#enum.0 == uid).ok_or(())?;
 
-            let name = if let Ok(Some(attr_name)) = element.try_get_attribute(ELEMENT_ATTR_NAME) {
-                if let Some(name) = name_override {
-                    Some(name.to_string())
-                } else {
-                    Some(String::from_utf8(attr_name.value.to_vec()).unwrap())
-                }
-            } else {
-                None
-            };
-
-            let size = if let Ok(Some(attr_size)) = element.try_get_attribute(ELEMENT_ATTR_SIZE) {
-                if let Some(size) = size_override {
-                    Some(size)
-                } else {
-                    Some(
-                        usize::from_str(&reader.decoder().decode(&attr_size.value).unwrap())
-                            .unwrap(),
-                    )
-                }
-            } else {
-                None
-            };
-
-            if let (Some(uid), Some(name), Some(size)) = (uid, name, size) {
-                Ok(Enum {
-                    uid,
-                    name,
-                    size,
-                    items: vec![],
-                    postfix_items,
+        let name = element
+            .try_get_attribute(ELEMENT_ATTR_NAME)
+            .map_err(|_| ())?
+            .map(|attribute| {
+                r#enum
+                    .1
+                    .unwrap_or_else(|| str::from_utf8(&attribute.value).unwrap())
+                    .to_string()
+            })
+            .ok_or(())?;
+        let size = element
+            .try_get_attribute(ELEMENT_ATTR_SIZE)
+            .map_err(|_| ())?
+            .map(|attribute| {
+                r#enum.2.unwrap_or_else(|| {
+                    usize::from_str(&reader.decoder().decode(&attribute.value).unwrap()).unwrap()
                 })
-            } else {
-                // something is wrong with the attributes of the element, skip it.
-                Err(())
-            }
-        } else {
-            Err(())
-        }
+            })
+            .ok_or(())?;
+
+        Ok(Enum {
+            uid,
+            name,
+            size,
+            items: vec![],
+            postfix_items: r#enum.3,
+        })
     }
 
     fn extract_enum_item(
@@ -684,40 +705,45 @@ mod extraction {
         element: &BytesStart,
         reader: &Reader<BufReader<File>>,
     ) -> Result<Bitfield, ()> {
-        let uid = if let Ok(Some(attr_uid)) = element.try_get_attribute(ELEMENT_ATTR_UID) {
-            Some(usize::from_str(&reader.decoder().decode(&attr_uid.value).unwrap()).unwrap())
-        } else {
-            None
-        };
-        if let Some(uid) = uid
-            && !BITFIELD_UIDS.iter().any(|range| range.contains(&uid))
-        {
-            // uid is not in the list, skip this bitfield, not to be generated
-            return Err(());
-        }
-
-        let name = if let Ok(Some(attr_name)) = element.try_get_attribute(ELEMENT_ATTR_NAME) {
-            Some(String::from_utf8(attr_name.value.to_vec()).unwrap())
-        } else {
-            None
-        };
-        let size = if let Ok(Some(attr_size)) = element.try_get_attribute(ELEMENT_ATTR_SIZE) {
-            Some(usize::from_str(&reader.decoder().decode(&attr_size.value).unwrap()).unwrap())
-        } else {
-            None
-        };
-
-        if let (Some(uid), Some(name), Some(size)) = (uid, name, size) {
-            Ok(Bitfield {
-                uid,
-                name,
-                size,
-                fields: vec![],
+        let uid = element
+            .try_get_attribute(ELEMENT_ATTR_UID)
+            .map_err(|_| ())?
+            .map(|attribute| {
+                usize::from_str(&reader.decoder().decode(&attribute.value).unwrap()).unwrap()
             })
-        } else {
-            // something is wrong with the attributes of the element, skip it.
-            Err(())
-        }
+            .ok_or(())?;
+
+        let bitfield = BITFIELD_UIDS
+            .iter()
+            .find(|bitfield| bitfield.0 == uid)
+            .ok_or(())?;
+
+        let name = element
+            .try_get_attribute(ELEMENT_ATTR_NAME)
+            .map_err(|_| ())?
+            .map(|attribute| {
+                bitfield
+                    .1
+                    .unwrap_or_else(|| str::from_utf8(&attribute.value).unwrap())
+                    .to_string()
+            })
+            .ok_or(())?;
+        let size = element
+            .try_get_attribute(ELEMENT_ATTR_SIZE)
+            .map_err(|_| ())?
+            .map(|attribute| {
+                bitfield.2.unwrap_or_else(|| {
+                    usize::from_str(&reader.decoder().decode(&attribute.value).unwrap()).unwrap()
+                })
+            })
+            .ok_or(())?;
+
+        Ok(Bitfield {
+            uid,
+            name,
+            size,
+            fields: vec![],
+        })
     }
 
     fn extract_bitfield_item(
@@ -783,15 +809,18 @@ mod generation {
             }
         }
         quote!(
-            #[allow(clippy::default_trait_access)]
-            #[allow(clippy::identity_op)]
-            #[allow(clippy::match_same_arms)]
-            #[allow(clippy::match_single_binding)]
-            #[allow(clippy::struct_excessive_bools)]
-            #[allow(clippy::too_many_lines)]
-            #[allow(clippy::uninlined_format_args)]
-            #[allow(clippy::unreadable_literal)]
-            #[allow(clippy::write_literal)]
+            #[allow(
+                clippy::default_trait_access,
+                clippy::identity_op,
+                clippy::match_same_arms,
+                clippy::match_single_binding,
+                clippy::struct_excessive_bools,
+                clippy::too_many_lines,
+                clippy::uninlined_format_args,
+                clippy::unreadable_literal,
+                clippy::used_underscore_items,
+                clippy::write_literal
+            )]
             pub mod enumerations {
                 #[cfg(feature = "serde")]
                 use serde::{Deserialize, Serialize};

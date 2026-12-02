@@ -23,8 +23,7 @@ use tokio::task::JoinHandle;
 const DEFAULT_SOCKET_BUFFER_CAPACITY: usize = 32_768;
 const DEFAULT_TTL: u32 = 1;
 const DEFAULT_BLOCK_OWN_SOCKET: bool = true;
-const DEFAULT_OWN_ADDRESS: SocketAddr =
-    SocketAddr::new(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1)), 3000);
+const DEFAULT_OWN_ADDRESS: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 3000);
 // const DEFAULT_TCP_MAX_CONNECTIONS: usize = 15;
 // const DEFAULT_TCP_CLIENT_CONNECT_TIMEOUT_MS: u64 = 5000;
 
@@ -35,6 +34,7 @@ const SPEC_UDP_MODE_MULTICAST: &str = "multicast";
 const SPEC_TCP_SERVER_NODE_TYPE: &str = "tcp_server";
 const SPEC_TCP_CLIENT_NODE_TYPE: &str = "tcp_client";
 
+#[must_use]
 pub fn available_nodes() -> Vec<NodeConstructorPointer> {
     let network_nodes_constructor: NodeConstructor = node_from_spec;
 
@@ -46,6 +46,7 @@ pub fn available_nodes() -> Vec<NodeConstructorPointer> {
     items
 }
 
+#[allow(clippy::missing_errors_doc)]
 pub fn node_from_spec(
     instance_id: InstanceId,
     cmd_rx: Receiver<Command>,
@@ -178,7 +179,7 @@ impl SocketStatistics {
 
     fn aggregate_interval(&mut self) {
         self.latest_interval = self.running_interval;
-        self.running_interval = Default::default();
+        self.running_interval = SocketStatisticsItems::default();
         self.base.aggregate_interval();
     }
 }
@@ -309,7 +310,7 @@ impl NodeRunner for UdpNodeRunner {
                     data.incoming,
                     data.outgoing,
                 )
-                .await
+                .await;
         }))
     }
 
@@ -362,19 +363,16 @@ impl NodeRunner for UdpNodeRunner {
             };
 
             match event {
-                UdpNodeEvent::NoEvent => {}
-                UdpNodeEvent::ReceivedPacket(bytes) => {
-                    match outgoing.send(bytes) {
-                        Ok(_num_receivers) => {}
-                        _ => {
-                            Self::emit_event(
-                                &event_tx,
-                                Event::RuntimeError(ExecutionError::OutputChannelSend(self.id())),
-                            );
-                        }
-                    };
-                }
-                UdpNodeEvent::BlockedPacket => {}
+                UdpNodeEvent::NoEvent | UdpNodeEvent::BlockedPacket => {}
+                UdpNodeEvent::ReceivedPacket(bytes) => match outgoing.send(bytes) {
+                    Ok(_num_receivers) => {}
+                    _ => {
+                        Self::emit_event(
+                            &event_tx,
+                            Event::RuntimeError(ExecutionError::OutputChannelSend(self.id())),
+                        );
+                    }
+                },
                 UdpNodeEvent::ReceivedIncoming(incoming_data) => {
                     match self.socket.send_to(&incoming_data, self.address).await {
                         Ok(_bytes_send) => {}
@@ -396,7 +394,7 @@ impl NodeRunner for UdpNodeRunner {
                 ),
                 UdpNodeEvent::OutputStatistics => {
                     if let Ok(json) = serde_json::to_string_pretty(&self.statistics) {
-                        Self::emit_event(&event_tx, Event::SendStatistics(json))
+                        Self::emit_event(&event_tx, Event::SendStatistics(json));
                     }
                 }
                 UdpNodeEvent::Quit => {
@@ -504,7 +502,7 @@ fn create_udp_socket(endpoint: &UdpNodeData) -> Result<UdpSocket, UdpNodeError> 
                             ip_address_v4,
                             interface_v4,
                         )
-                    })?
+                    })?;
             }
         }
         (false, UdpMode::UniCast) => socket.bind(&endpoint.interface.into()).map_err(|_| {
@@ -650,7 +648,7 @@ impl NodeRunner for TcpServerNodeRunner {
                     data.incoming,
                     data.outgoing,
                 )
-                .await
+                .await;
         }))
     }
 
@@ -670,18 +668,15 @@ impl NodeRunner for TcpServerNodeRunner {
             tokio::sync::mpsc::channel::<Bytes>(DEFAULT_NODE_CHANNEL_CAPACITY);
         let (tcp_write_tx, _tcp_write_rx) = channel::<Bytes>(DEFAULT_NODE_CHANNEL_CAPACITY);
 
-        let socket = match TcpListener::bind(self.interface).await {
-            Ok(socket) => socket,
-            Err(_) => {
-                Self::emit_event(
-                    &event_tx,
-                    Event::RuntimeError(ExecutionError::NodeExecution {
-                        node_id: self.id(),
-                        message: format!("Cannot bind TCP socket to {}", self.interface),
-                    }),
-                );
-                return;
-            }
+        let Ok(socket) = TcpListener::bind(self.interface).await else {
+            Self::emit_event(
+                &event_tx,
+                Event::RuntimeError(ExecutionError::NodeExecution {
+                    node_id: self.id(),
+                    message: format!("Cannot bind TCP socket to {}", self.interface),
+                }),
+            );
+            return;
         };
 
         loop {
@@ -723,7 +718,7 @@ impl NodeRunner for TcpServerNodeRunner {
                 _ = output_stats_interval.tick() => {
                     if let Ok(json) = serde_json::to_string_pretty(&self.statistics) {
                         Self::emit_event(&event_tx,
-                            Event::SendStatistics(json))
+                            Event::SendStatistics(json));
                     }
                 }
             }
@@ -764,7 +759,7 @@ async fn run_tcp_write(
 ) {
     loop {
         tokio::select! {
-            _ = closer.notified() => {
+            () = closer.notified() => {
                 break;
             }
             Ok(message) = from_node.recv() => {
@@ -893,7 +888,7 @@ impl NodeRunner for TcpClientNodeRunner {
                     data.incoming,
                     data.outgoing,
                 )
-                .await
+                .await;
         }))
     }
 
@@ -971,15 +966,15 @@ impl NodeRunner for TcpClientNodeRunner {
                             node_id: self.id(),
                             message: "TCP client node disconnected.".to_string(),
                         }));
-                    } else { match outgoing
-                        .send(Bytes::copy_from_slice(&self.buffer[..bytes_received])) { Ok(_num_receivers) => {
+                    } else if let Ok(_num_receivers) = outgoing
+                        .send(Bytes::copy_from_slice(&self.buffer[..bytes_received])) {
                         self.statistics.received_packet(bytes_received);
-                    } _ => {
+                    } else {
                         Self::emit_event(&event_tx, Event::RuntimeError(
                             ExecutionError::OutputChannelSend(self.id())
                         ));
                         break;
-                    }}};
+                    }
                 }
                 // aggregate statistics for the interval
                 _ = aggregate_stats_interval.tick() => {
