@@ -22,6 +22,7 @@ use crate::common::entity_state_update::model::EntityStateUpdate;
 use crate::common::event_report::model::EventReport;
 use crate::common::fire::model::Fire;
 use crate::common::iff::model::Iff;
+use crate::common::linear_object_state::model::LinearObjectState;
 use crate::common::other::model::Other;
 use crate::common::receiver::model::Receiver;
 use crate::common::remove_entity::model::RemoveEntity;
@@ -232,7 +233,7 @@ pub enum PduBody {
     EnvironmentalProcess,
     GriddedData,
     PointObjectState(PointObjectState),
-    LinearObjectState,
+    LinearObjectState(LinearObjectState),
     ArealObjectState,
     TSPI,
     Appearance,
@@ -311,7 +312,7 @@ impl BodyInfo for PduBody {
             PduBody::EnvironmentalProcess => 0,
             PduBody::GriddedData => 0,
             PduBody::PointObjectState(body) => body.body_length(),
-            PduBody::LinearObjectState => 0,
+            PduBody::LinearObjectState(body) => body.body_length(),
             PduBody::ArealObjectState => 0,
             PduBody::TSPI => 0,
             PduBody::Appearance => 0,
@@ -389,7 +390,7 @@ impl BodyInfo for PduBody {
             PduBody::EnvironmentalProcess => PduType::EnvironmentalProcess,
             PduBody::GriddedData => PduType::GriddedData,
             PduBody::PointObjectState(body) => body.body_type(),
-            PduBody::LinearObjectState => PduType::LinearObjectState,
+            PduBody::LinearObjectState(body) => body.body_type(),
             PduBody::ArealObjectState => PduType::ArealObjectState,
             PduBody::TSPI => PduType::TSPI,
             PduBody::Appearance => PduType::Appearance,
@@ -470,7 +471,7 @@ impl Interaction for PduBody {
             PduBody::EnvironmentalProcess => None,
             PduBody::GriddedData => None,
             PduBody::PointObjectState(body) => body.originator(),
-            PduBody::LinearObjectState => None,
+            PduBody::LinearObjectState(body) => body.originator(),
             PduBody::ArealObjectState => None,
             PduBody::TSPI => None,
             PduBody::Appearance => None,
@@ -549,7 +550,7 @@ impl Interaction for PduBody {
             PduBody::EnvironmentalProcess => None,
             PduBody::GriddedData => None,
             PduBody::PointObjectState(body) => body.receiver(),
-            PduBody::LinearObjectState => None,
+            PduBody::LinearObjectState(body) => body.receiver(),
             PduBody::ArealObjectState => None,
             PduBody::TSPI => None,
             PduBody::Appearance => None,

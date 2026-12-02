@@ -381,7 +381,7 @@ impl CdisBody {
                 Self::Unsupported(Unsupported),
                 CodecStateResult::StateUnaffected,
             ),
-            PduBody::LinearObjectState => (
+            PduBody::LinearObjectState(_) => (
                 Self::Unsupported(Unsupported),
                 CodecStateResult::StateUnaffected,
             ),

@@ -49,8 +49,8 @@ use crate::enumerations::{
     AttachedParts, ChangeIndicator, EntityAssociationAssociationStatus,
     EntityAssociationGroupMemberType, EntityAssociationPhysicalAssociationType,
     EntityAssociationPhysicalConnectionType, ObjectKind, ObjectStateAppearanceGeneral,
-    ObjectStateModificationPointObject, SeparationPreEntityIndicator,
-    SeparationReasonForSeparation, VariableParameterRecordType,
+    ObjectStateModificationLinearObject, ObjectStateModificationPointObject,
+    SeparationPreEntityIndicator, SeparationReasonForSeparation, VariableParameterRecordType,
 };
 use crate::enumerations::{
     Country, EntityKind, ExplosiveMaterialCategories, MunitionDescriptorFuse,
@@ -60,6 +60,7 @@ use crate::enumerations::{
 use crate::event_report_r::parser::event_report_r_body;
 use crate::is_group_of::parser::is_group_of_body;
 use crate::is_part_of::parser::is_part_of_body;
+use crate::linear_object_state::parser::linear_object_state_body;
 use crate::model::{RecordSet, RecordSpecification, SupplyQuantity};
 use crate::record_query_r::parser::record_query_r_body;
 use crate::record_r::parser::record_r_body;
@@ -280,7 +281,7 @@ fn pdu_body(header: &PduHeader) -> impl Fn(&[u8]) -> IResult<&[u8], PduBody> + '
             // PduType::EnvironmentalProcess => {}
             // PduType::GriddedData => {}
             PduType::PointObjectState => point_object_state_body(input)?,
-            // PduType::LinearObjectState => {}
+            PduType::LinearObjectState => linear_object_state_body(input)?,
             // PduType::ArealObjectState => {}
             // PduType::TSPI => {}
             // PduType::Appearance => {}
@@ -848,6 +849,16 @@ pub(crate) fn object_state_modification_point_object(
     Ok((
         input,
         ObjectStateModificationPointObject::from(object_state_modification_point_object),
+    ))
+}
+
+pub(crate) fn object_state_modification_linear_object(
+    input: &[u8],
+) -> IResult<&[u8], ObjectStateModificationLinearObject> {
+    let (input, object_state_modification_linear_object) = be_u8(input)?;
+    Ok((
+        input,
+        ObjectStateModificationLinearObject::from(object_state_modification_linear_object),
     ))
 }
 

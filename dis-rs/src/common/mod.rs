@@ -31,6 +31,7 @@ pub mod fire;
 pub mod iff;
 pub mod is_group_of;
 pub mod is_part_of;
+pub mod linear_object_state;
 pub mod other;
 pub mod point_object_state;
 pub mod receiver;

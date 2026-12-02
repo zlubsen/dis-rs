@@ -64,7 +64,7 @@ Here is an overview of the `DIS` `PDU`s/features supported by `dis-rs`:
 | EnvironmentalProcess            |        :x:         |
 | GriddedData                     |        :x:         |
 | PointObjectState                | :heavy_check_mark: |
-| LinearObjectState               |        :x:         |
+| LinearObjectState               | :heavy_check_mark: |
 | ArealObjectState                |        :x:         |
 | TSPI                            |        :x:         |
 | Appearance                      |        :x:         |
