@@ -258,7 +258,7 @@ mod tests {
             assert_eq!(pdu.entity_id.simulation_address.application_id, 900u16);
             assert_eq!(pdu.entity_id.entity_id, 14u16);
             assert_eq!(pdu.force_id, ForceId::Friendly);
-            assert!(!pdu.variable_parameters.is_empty());
+            assert_ne!(pdu.variable_parameters, [] as [VariableParameter; 0]);
             assert_eq!(pdu.variable_parameters.len(), 4usize);
             assert_eq!(
                 pdu.entity_type,
@@ -356,7 +356,7 @@ mod tests {
         );
         assert_eq!(marking.marking_string, "EYE 10");
 
-        assert!(input.is_empty());
+        assert_eq!(input, [] as [u8; 0]);
     }
 
     #[test]
@@ -374,7 +374,7 @@ mod tests {
         );
         assert_eq!(marking.marking_string, "EYE 10");
 
-        assert!(input.is_empty());
+        assert_eq!(input, [] as [u8; 0]);
     }
 
     #[test]
@@ -404,7 +404,7 @@ mod tests {
         } else {
             panic!();
         }
-        assert!(input.is_empty());
+        assert_eq!(input, [] as [u8; 0]);
     }
 
     #[test]
@@ -424,7 +424,7 @@ mod tests {
         } else {
             panic!();
         }
-        assert!(input.is_empty());
+        assert_eq!(input, [] as [u8; 0]);
     }
 
     #[test]
@@ -439,7 +439,7 @@ mod tests {
         assert!(!capabilities.recovery);
         assert!(!capabilities.repair);
 
-        assert!(input.is_empty());
+        assert_eq!(input, [] as [u8; 0]);
     }
 
     #[test]
@@ -472,7 +472,7 @@ mod tests {
             panic!();
         }
 
-        assert!(input.is_empty());
+        assert_eq!(input, [] as [u8; 0]);
     }
 
     #[test]
@@ -505,6 +505,6 @@ mod tests {
             panic!();
         }
 
-        assert!(input.is_empty());
+        assert_eq!(input, [] as [u8; 0]);
     }
 }

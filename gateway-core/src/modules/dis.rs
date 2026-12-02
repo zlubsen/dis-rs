@@ -21,6 +21,7 @@ const SPEC_DIS_SENDER_NODE_TYPE: &str = "dis_sender";
 
 const DEFAULT_SERIALISE_BUFFER_CAPACITY: usize = 32_768;
 
+#[must_use]
 pub fn available_nodes() -> Vec<NodeConstructorPointer> {
     let dis_nodes_constructor: NodeConstructor = node_from_spec;
 
@@ -31,6 +32,7 @@ pub fn available_nodes() -> Vec<NodeConstructorPointer> {
     items
 }
 
+#[allow(clippy::missing_errors_doc)]
 pub fn node_from_spec(
     instance_id: InstanceId,
     cmd_rx: Receiver<Command>,
@@ -134,16 +136,15 @@ impl NodeData for DisRxNodeData {
             None
         };
 
-        let allow_dis_versions = node_spec
-            .allow_dis_versions
-            .clone()
-            .map(|versions| {
+        let allow_dis_versions = node_spec.allow_dis_versions.clone().map_or_else(
+            || dis_rs::supported_protocol_versions().to_vec(),
+            |versions| {
                 versions
                     .iter()
                     .map(|&version| ProtocolVersion::from(version))
                     .collect()
-            })
-            .unwrap_or_else(|| dis_rs::supported_protocol_versions().to_vec());
+            },
+        );
 
         Ok(Self {
             base: BaseNode {
@@ -199,7 +200,7 @@ impl NodeRunner for DisRxNodeRunner {
                     data.incoming,
                     data.outgoing,
                 )
-                .await
+                .await;
         }))
     }
 
@@ -238,7 +239,7 @@ impl NodeRunner for DisRxNodeRunner {
 
                     pdus.into_iter()
                         .filter(|pdu| self.allow_dis_versions.contains(&pdu.header.protocol_version))
-                        .filter(|pdu| self.exercise_id.is_none() || self.exercise_id.is_some_and(|exercise_id| pdu.header.exercise_id == exercise_id ))
+                        .filter(|pdu| self.exercise_id.is_none_or(|exercise_id| pdu.header.exercise_id == exercise_id))
                         .for_each(|pdu| {
                             let _send_result = outgoing.send(pdu.clone());
                             self.statistics.sent_outgoing();
@@ -252,7 +253,7 @@ impl NodeRunner for DisRxNodeRunner {
                 _ = output_stats_interval.tick() => {
                     if let Ok(json) = serde_json::to_string_pretty(&self.statistics) {
                         Self::emit_event(&event_tx,
-                            Event::SendStatistics(json))
+                            Event::SendStatistics(json));
                     }
                 }
             }
@@ -350,7 +351,7 @@ impl NodeRunner for DisTxNodeRunner {
                     data.incoming,
                     data.outgoing,
                 )
-                .await
+                .await;
         }))
     }
 
@@ -407,7 +408,7 @@ impl NodeRunner for DisTxNodeRunner {
                 _ = output_stats_interval.tick() => {
                     if let Ok(json) = serde_json::to_string_pretty(&self.statistics) {
                         Self::emit_event(&event_tx,
-                            Event::SendStatistics(json))
+                            Event::SendStatistics(json));
                     }
                 }
             }

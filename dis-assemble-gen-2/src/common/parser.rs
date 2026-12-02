@@ -2,6 +2,7 @@ use crate::acknowledge_r::parser::acknowledge_r_body;
 use crate::action_request_r::parser::action_request_r_body;
 use crate::action_response_r::parser::action_response_r_body;
 use crate::aggregate_state::parser::aggregate_state_body;
+use crate::areal_object_state::parser::areal_object_state_body;
 use crate::comment_r::parser::comment_r_body;
 use crate::common::acknowledge::parser::acknowledge_body;
 use crate::common::action_request::parser::action_request_body;
@@ -25,11 +26,12 @@ use crate::common::iff::parser::iff_body;
 use crate::common::model::{
     ArticulatedPart, AttachedPart, BeamData, ClockTime, DatumSpecification,
     EntityAssociationParameter, EntityId, EntityType, EntityTypeParameter, EventId,
-    ExpendableDescriptor, ExplosionDescriptor, FixedDatum, Location, MunitionDescriptor,
-    Orientation, Pdu, PduBody, PduHeader, SeparationParameter, SimulationAddress, Timestamp,
-    VariableDatum, VariableParameter, VectorF32, length_padded_to_num,
+    ExpendableDescriptor, ExplosionDescriptor, FixedDatum, Location, MunitionDescriptor, ObjectId,
+    ObjectType, Orientation, Pdu, PduBody, PduHeader, SeparationParameter, SimulationAddress,
+    Timestamp, VariableDatum, VariableParameter, VectorF32, length_padded_to_num,
 };
 use crate::common::other::parser::other_body;
+use crate::common::point_object_state::parser::point_object_state_body;
 use crate::common::receiver::parser::receiver_body;
 use crate::common::remove_entity::parser::remove_entity_body;
 use crate::common::set_data::parser::set_data_body;
@@ -47,7 +49,9 @@ use crate::enumerations::{
     ArticulatedPartsTypeClass, ArticulatedPartsTypeMetric, AttachedPartDetachedIndicator,
     AttachedParts, ChangeIndicator, EntityAssociationAssociationStatus,
     EntityAssociationGroupMemberType, EntityAssociationPhysicalAssociationType,
-    EntityAssociationPhysicalConnectionType, SeparationPreEntityIndicator,
+    EntityAssociationPhysicalConnectionType, ObjectKind, ObjectStateAppearanceGeneral,
+    ObjectStateModificationArealObject, ObjectStateModificationLinearObject,
+    ObjectStateModificationPointObject, SeparationPreEntityIndicator,
     SeparationReasonForSeparation, VariableParameterRecordType,
 };
 use crate::enumerations::{
@@ -58,6 +62,7 @@ use crate::enumerations::{
 use crate::event_report_r::parser::event_report_r_body;
 use crate::is_group_of::parser::is_group_of_body;
 use crate::is_part_of::parser::is_part_of_body;
+use crate::linear_object_state::parser::linear_object_state_body;
 use crate::model::{RecordSet, RecordSpecification, SupplyQuantity};
 use crate::record_query_r::parser::record_query_r_body;
 use crate::record_r::parser::record_r_body;
@@ -277,9 +282,9 @@ fn pdu_body(header: &PduHeader) -> impl Fn(&[u8]) -> IResult<&[u8], PduBody> + '
             // PduType::MinefieldResponseNACK => {}
             // PduType::EnvironmentalProcess => {}
             // PduType::GriddedData => {}
-            // PduType::PointObjectState => {}
-            // PduType::LinearObjectState => {}
-            // PduType::ArealObjectState => {}
+            PduType::PointObjectState => point_object_state_body(input)?,
+            PduType::LinearObjectState => linear_object_state_body(input)?,
+            PduType::ArealObjectState => areal_object_state_body(input)?,
             // PduType::TSPI => {}
             // PduType::Appearance => {}
             // PduType::ArticulatedParts => {}
@@ -387,8 +392,20 @@ pub(crate) fn entity_id(input: &[u8]) -> IResult<&[u8], EntityId> {
     ))
 }
 
+pub(crate) fn object_id(input: &[u8]) -> IResult<&[u8], ObjectId> {
+    let (input, simulation_address) = simulation_address(input)?;
+    let (input, object_id) = be_u16(input)?;
+    Ok((
+        input,
+        ObjectId {
+            simulation_address,
+            object_id,
+        },
+    ))
+}
+
 pub(crate) fn entity_type(input: &[u8]) -> IResult<&[u8], EntityType> {
-    let (input, kind) = kind(input)?;
+    let (input, kind) = entity_kind(input)?;
     let (input, domain) = domain(input)?;
     let (input, country) = country(input)?;
     let (input, category) = be_u8(input)?;
@@ -409,10 +426,33 @@ pub(crate) fn entity_type(input: &[u8]) -> IResult<&[u8], EntityType> {
     ))
 }
 
-fn kind(input: &[u8]) -> IResult<&[u8], EntityKind> {
-    let (input, kind) = be_u8(input)?;
-    let kind = EntityKind::from(kind);
-    Ok((input, kind))
+pub(crate) fn object_type(input: &[u8]) -> IResult<&[u8], ObjectType> {
+    let (input, domain) = domain(input)?;
+    let (input, kind) = object_kind(input)?;
+    let (input, category) = be_u8(input)?;
+    let (input, subcategory) = be_u8(input)?;
+
+    Ok((
+        input,
+        ObjectType {
+            domain,
+            kind,
+            category,
+            subcategory,
+        },
+    ))
+}
+
+fn entity_kind(input: &[u8]) -> IResult<&[u8], EntityKind> {
+    let (input, entity_kind) = be_u8(input)?;
+    let entity_kind = EntityKind::from(entity_kind);
+    Ok((input, entity_kind))
+}
+
+fn object_kind(input: &[u8]) -> IResult<&[u8], ObjectKind> {
+    let (input, object_kind) = be_u8(input)?;
+    let object_kind = ObjectKind::from(object_kind);
+    Ok((input, object_kind))
 }
 
 fn domain(input: &[u8]) -> IResult<&[u8], PlatformDomain> {
@@ -804,6 +844,46 @@ pub(crate) fn record_set(input: &[u8]) -> IResult<&[u8], RecordSet> {
             .with_record_id(record_id)
             .with_record_serial_number(serial_number)
             .with_records(record_values),
+    ))
+}
+
+pub(crate) fn object_state_modification_point_object(
+    input: &[u8],
+) -> IResult<&[u8], ObjectStateModificationPointObject> {
+    let (input, object_state_modification_point_object) = be_u8(input)?;
+    Ok((
+        input,
+        ObjectStateModificationPointObject::from(object_state_modification_point_object),
+    ))
+}
+
+pub(crate) fn object_state_modification_linear_object(
+    input: &[u8],
+) -> IResult<&[u8], ObjectStateModificationLinearObject> {
+    let (input, object_state_modification_linear_object) = be_u8(input)?;
+    Ok((
+        input,
+        ObjectStateModificationLinearObject::from(object_state_modification_linear_object),
+    ))
+}
+
+pub(crate) fn object_state_modification_areal_object(
+    input: &[u8],
+) -> IResult<&[u8], ObjectStateModificationArealObject> {
+    let (input, object_state_modification_areal_object) = be_u8(input)?;
+    Ok((
+        input,
+        ObjectStateModificationArealObject::from(object_state_modification_areal_object),
+    ))
+}
+
+pub(crate) fn object_state_appearance_general(
+    input: &[u8],
+) -> IResult<&[u8], ObjectStateAppearanceGeneral> {
+    let (input, object_state_appearance_general) = be_u16(input)?;
+    Ok((
+        input,
+        ObjectStateAppearanceGeneral::from(object_state_appearance_general),
     ))
 }
 

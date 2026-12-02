@@ -4,6 +4,7 @@ use dis_rs::enumerations::PduType;
 use dis_rs::model::{EntityType, MunitionDescriptor, Pdu, PduHeader, Timestamp};
 use dis_rs::BodyRaw;
 
+#[allow(clippy::too_many_lines)]
 fn main() {
     // Serialise a PduBody
     let acknowledge_pdu = Acknowledge::builder().build();

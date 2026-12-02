@@ -43,6 +43,7 @@ where
     /// required coordination channels and setting the issued `instance_id`.
     ///
     /// Returns a `SpecificationError` when the node cannot be constructed from the provided spec.
+    #[allow(clippy::missing_errors_doc)]
     fn new(
         instance_id: InstanceId,
         cmd_rx: Receiver<Command>,
@@ -58,8 +59,10 @@ where
     ///
     /// The registration of the subscription will fail when the concrete data type of the channel does not match,
     /// returning an `CreationError::SubscribeToChannel` error.
+    #[allow(clippy::missing_errors_doc)]
     fn register_subscription(&mut self, receiver: Box<dyn Any>) -> Result<(), CreationError>;
     /// Obtain a Sender part of a channel that can be used to send data from outside the runtime to this node.
+    #[allow(clippy::missing_errors_doc)]
     fn request_external_sender(&mut self) -> Result<Box<dyn Any>, CreationError>;
 
     fn id(&self) -> InstanceId;
@@ -73,18 +76,19 @@ where
         Box::new(self)
     }
 
-    /// This method must convert the NodeData to the associated NodeRunner by calling
+    /// This method must convert the [`NodeData`] to the associated [`NodeRunner`] by calling
     /// the `spawn_with_data()` method on the concrete Runner type to spawn the Node on the runtime.
+    #[allow(clippy::missing_errors_doc)]
     fn spawn_into_runner(self: Box<Self>) -> Result<JoinHandle<()>, CreationError>;
 }
 
-/// Macro to generate the more trivial methods, implementation wise, of the NodeData trait for a node.
+/// Macro to generate the more trivial methods, implementation wise, of the [`NodeData`] trait for a node.
 ///
 /// It is to be provided:
 /// - The type of the incoming data channel,
 /// - The field of `self` that is the incoming data channel, including `self`. E.g. `self.incoming`.
 /// - The field of `self` that is the outgoing data channel, including `self`. E.g. `self.outgoing`.
-/// - The field of `self` that holds the node InstanceId, including `self`. E.g. `self.base.node_id`.
+/// - The field of `self` that holds the node [`InstanceId`], including `self`. E.g. `self.base.node_id`.
 /// - The field of `self` that holds the node name, including `self`. E.g. `self.base.name`.
 /// - The type of the `NodeRunner`, which is to be spawned with this `NodeData`. E.g. `MyNodeRunner`.
 #[macro_export]
@@ -144,6 +148,7 @@ pub trait NodeRunner {
     fn name(&self) -> &str;
 
     /// Spawns the actual node, given the associated `NodeData` type.
+    #[allow(clippy::missing_errors_doc)]
     fn spawn_with_data(data: Self::Data) -> Result<JoinHandle<()>, CreationError>;
 
     /// The async method executed when spawned.
@@ -202,6 +207,7 @@ pub struct BaseNode {
 }
 
 impl BaseNode {
+    #[must_use]
     pub fn new(
         instance_id: InstanceId,
         name: String,
@@ -227,6 +233,7 @@ pub struct BaseStatistics {
 }
 
 impl BaseStatistics {
+    #[must_use]
     pub fn new(node_id: InstanceId) -> Self {
         Self {
             node_id,
@@ -245,7 +252,7 @@ impl BaseStatistics {
 
     pub fn aggregate_interval(&mut self) {
         self.latest_interval = self.running_interval;
-        self.running_interval = Default::default();
+        self.running_interval = BaseStatisticsItems::default();
     }
 }
 
@@ -268,7 +275,7 @@ pub(crate) fn builtin_nodes() -> Vec<NodeConstructorPointer> {
     items
 }
 
-/// Convenience function to retrieve a NodeConstructor from the provided lookup,
+/// Convenience function to retrieve a [`NodeConstructor`] from the provided lookup,
 /// given the provided key (`node_type`).
 ///
 /// Returns a `SpecificationError` when the key is not found in the lookup.
@@ -290,22 +297,22 @@ pub(crate) fn check_node_spec_type_value(
     instance_id: InstanceId,
     spec: &toml::Table,
 ) -> Result<String, SpecificationError> {
-    if !spec.contains_key(SPEC_NODE_TYPE_FIELD) {
-        Err(SpecificationError::NodeEntryMissingTypeField(
-            SPEC_NODE_TYPE_FIELD,
-        ))
-    } else {
+    if spec.contains_key(SPEC_NODE_TYPE_FIELD) {
         match &spec[SPEC_NODE_TYPE_FIELD] {
             Value::String(value) => Ok(value.clone()),
             _invalid_value => Err(SpecificationError::NodeEntryIsNotATable(instance_id)),
         }
+    } else {
+        Err(SpecificationError::NodeEntryMissingTypeField(
+            SPEC_NODE_TYPE_FIELD,
+        ))
     }
 }
 
 pub(crate) fn construct_nodes_from_spec(
     constructor_lookup: &Vec<(&'static str, NodeConstructor)>,
-    command_tx: Sender<Command>,
-    event_tx: Sender<Event>,
+    command_tx: &Sender<Command>,
+    event_tx: &Sender<Event>,
     contents: &toml::Table,
 ) -> Result<Vec<UntypedNode>, SpecificationError> {
     if !contents.contains_key(SPEC_NODE_ARRAY) {
@@ -363,18 +370,19 @@ pub(crate) fn register_channels_for_nodes(
     if let Value::Array(array) = &spec[SPEC_CHANNEL_ARRAY] {
         for channel in array {
             if let Value::Table(spec) = channel {
-                register_channel_from_spec(spec, nodes)?
+                register_channel_from_spec(spec, nodes)?;
             }
         }
     } else {
         return Err(GatewayError::from(SpecificationError::FieldNotAnArray(
             SPEC_CHANNEL_ARRAY,
         )));
-    };
+    }
     Ok(())
 }
 
 /// Reads a 'channel' part of a spec (in TOML), checks
+#[allow(clippy::cast_possible_truncation)]
 pub(crate) fn register_channel_from_spec(
     spec: &toml::Table,
     nodes: &mut Vec<UntypedNode>,
@@ -410,7 +418,7 @@ fn get_channel_name_from_spec<'a>(
         .ok_or(SpecificationError::FieldIsNotAString(field.to_string()))
 }
 
-/// Get the instance_id of the node based on the name for a given channel spec field.
+/// Get the [`InstanceId`] of the node based on the name for a given channel spec field.
 fn channel_name_to_instance_id(
     nodes: &mut Vec<UntypedNode>,
     name: &str,
@@ -425,7 +433,7 @@ fn channel_name_to_instance_id(
     }
 }
 
-/// Find the InstanceId for a node with the given name in the list of nodes.
+/// Find the [`InstanceId`] for a node with the given name in the list of nodes.
 fn find_node_id_from_name(nodes: &mut Vec<UntypedNode>, name: &str) -> Option<InstanceId> {
     nodes
         .iter()
@@ -436,7 +444,7 @@ fn find_node_id_from_name(nodes: &mut Vec<UntypedNode>, name: &str) -> Option<In
 /// Register external incoming and outgoing channels to nodes as defined in the spec.
 ///
 /// When the `incoming` or `outgoing` fields are not defined in the spec, no respective channel is returned.
-#[allow(clippy::type_complexity)]
+#[allow(clippy::cast_possible_truncation, clippy::type_complexity)]
 pub(crate) fn register_external_channels(
     spec: &toml::Table,
     nodes: &mut Vec<UntypedNode>,
@@ -446,50 +454,42 @@ pub(crate) fn register_external_channels(
     }
 
     if let Value::Table(externals) = &spec[SPEC_EXTERNALS_TABLE] {
-        let incoming =
-            if let Some(Value::String(node_name)) = externals.get(SPEC_EXTERNALS_INCOMING_FIELD) {
-                // get the name, get the id, get the node, connect the channel
-                let node_id = match find_node_id_from_name(nodes, node_name) {
-                    Some(id) => id,
-                    None => {
-                        return Err(GatewayError::from(
-                            SpecificationError::ExternalInputChannelUndefinedNodeName(
-                                node_name.to_string(),
-                            ),
-                        ));
-                    }
-                };
-
-                let node = nodes
-                    .get_mut(node_id as usize)
-                    .expect("Node with id is present.");
-                let incoming_tx = node.request_external_sender()?;
-                Some(incoming_tx)
-            } else {
-                None
+        let incoming = if let Some(Value::String(node_name)) =
+            externals.get(SPEC_EXTERNALS_INCOMING_FIELD)
+        {
+            // get the name, get the id, get the node, connect the channel
+            let Some(node_id) = find_node_id_from_name(nodes, node_name) else {
+                return Err(GatewayError::from(
+                    SpecificationError::ExternalInputChannelUndefinedNodeName(node_name.clone()),
+                ));
             };
 
-        let outgoing =
-            if let Some(Value::String(node_name)) = externals.get(SPEC_EXTERNALS_OUTGOING_FIELD) {
-                let node_id = match find_node_id_from_name(nodes, node_name) {
-                    Some(id) => id,
-                    None => {
-                        return Err(GatewayError::from(
-                            SpecificationError::ExternalOutputChannelUndefinedNodeName(
-                                node_name.to_string(),
-                            ),
-                        ));
-                    }
-                };
+            let node = nodes
+                .get_mut(node_id as usize)
+                .expect("Node with id is present.");
+            let incoming_tx = node.request_external_sender()?;
+            Some(incoming_tx)
+        } else {
+            None
+        };
 
-                let node = nodes
-                    .get_mut(node_id as usize)
-                    .expect("Node with id is present.");
-                let outgoing = node.request_subscription();
-                Some(outgoing)
-            } else {
-                None
+        let outgoing = if let Some(Value::String(node_name)) =
+            externals.get(SPEC_EXTERNALS_OUTGOING_FIELD)
+        {
+            let Some(node_id) = find_node_id_from_name(nodes, node_name) else {
+                return Err(GatewayError::from(
+                    SpecificationError::ExternalOutputChannelUndefinedNodeName(node_name.clone()),
+                ));
             };
+
+            let node = nodes
+                .get_mut(node_id as usize)
+                .expect("Node with id is present.");
+            let outgoing = node.request_subscription();
+            Some(outgoing)
+        } else {
+            None
+        };
         Ok((incoming, outgoing))
     } else {
         Ok((None, None))

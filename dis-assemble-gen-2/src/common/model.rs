@@ -7,6 +7,7 @@ use crate::comment_r::model::CommentR;
 use crate::common::acknowledge::model::Acknowledge;
 use crate::common::action_request::model::ActionRequest;
 use crate::common::action_response::model::ActionResponse;
+use crate::common::areal_object_state::model::ArealObjectState;
 use crate::common::attribute::model::Attribute;
 use crate::common::collision::model::Collision;
 use crate::common::collision_elastic::model::CollisionElastic;
@@ -22,6 +23,7 @@ use crate::common::entity_state_update::model::EntityStateUpdate;
 use crate::common::event_report::model::EventReport;
 use crate::common::fire::model::Fire;
 use crate::common::iff::model::Iff;
+use crate::common::linear_object_state::model::LinearObjectState;
 use crate::common::other::model::Other;
 use crate::common::receiver::model::Receiver;
 use crate::common::remove_entity::model::RemoveEntity;
@@ -33,7 +35,7 @@ pub use crate::common::timestamp::{TimeUnits, Timestamp};
 use crate::common::transmitter::model::Transmitter;
 use crate::common::{BodyInfo, Interaction};
 use crate::constants::{
-    EIGHT_OCTETS, FIFTEEN_OCTETS, NO_REMAINDER, PDU_HEADER_LEN_BYTES, SIX_OCTETS,
+    EIGHT_OCTETS, FIFTEEN_OCTETS, FOUR_OCTETS, NO_REMAINDER, PDU_HEADER_LEN_BYTES, SIX_OCTETS,
 };
 use crate::create_entity_r::model::CreateEntityR;
 use crate::data_query_r::model::DataQueryR;
@@ -42,7 +44,7 @@ use crate::enumerations::{
     ArticulatedPartsTypeClass, ArticulatedPartsTypeMetric, AttachedPartDetachedIndicator,
     AttachedParts, ChangeIndicator, EntityAssociationAssociationStatus,
     EntityAssociationGroupMemberType, EntityAssociationPhysicalAssociationType,
-    EntityAssociationPhysicalConnectionType, SeparationPreEntityIndicator,
+    EntityAssociationPhysicalConnectionType, ObjectKind, SeparationPreEntityIndicator,
     SeparationReasonForSeparation, StationName,
 };
 use crate::enumerations::{
@@ -51,9 +53,10 @@ use crate::enumerations::{
     VariableRecordType,
 };
 use crate::event_report_r::model::EventReportR;
-use crate::fixed_parameters::{NO_APPLIC, NO_ENTITY, NO_SITE};
+use crate::fixed_parameters::{NO_APPLIC, NO_ENTITY, NO_OBJECT, NO_SITE};
 use crate::is_group_of::model::IsGroupOf;
 use crate::is_part_of::model::IsPartOf;
+use crate::point_object_state::model::PointObjectState;
 use crate::record_query_r::model::RecordQueryR;
 use crate::record_r::model::RecordR;
 use crate::remove_entity_r::model::RemoveEntityR;
@@ -230,9 +233,9 @@ pub enum PduBody {
     MinefieldResponseNACK,
     EnvironmentalProcess,
     GriddedData,
-    PointObjectState,
-    LinearObjectState,
-    ArealObjectState,
+    PointObjectState(PointObjectState),
+    LinearObjectState(LinearObjectState),
+    ArealObjectState(ArealObjectState),
     TSPI,
     Appearance,
     ArticulatedParts,
@@ -309,9 +312,9 @@ impl BodyInfo for PduBody {
             PduBody::MinefieldResponseNACK => 0,
             PduBody::EnvironmentalProcess => 0,
             PduBody::GriddedData => 0,
-            PduBody::PointObjectState => 0,
-            PduBody::LinearObjectState => 0,
-            PduBody::ArealObjectState => 0,
+            PduBody::PointObjectState(body) => body.body_length(),
+            PduBody::LinearObjectState(body) => body.body_length(),
+            PduBody::ArealObjectState(body) => body.body_length(),
             PduBody::TSPI => 0,
             PduBody::Appearance => 0,
             PduBody::ArticulatedParts => 0,
@@ -387,9 +390,9 @@ impl BodyInfo for PduBody {
             PduBody::MinefieldResponseNACK => PduType::MinefieldResponseNACK,
             PduBody::EnvironmentalProcess => PduType::EnvironmentalProcess,
             PduBody::GriddedData => PduType::GriddedData,
-            PduBody::PointObjectState => PduType::PointObjectState,
-            PduBody::LinearObjectState => PduType::LinearObjectState,
-            PduBody::ArealObjectState => PduType::ArealObjectState,
+            PduBody::PointObjectState(body) => body.body_type(),
+            PduBody::LinearObjectState(body) => body.body_type(),
+            PduBody::ArealObjectState(body) => body.body_type(),
             PduBody::TSPI => PduType::TSPI,
             PduBody::Appearance => PduType::Appearance,
             PduBody::ArticulatedParts => PduType::ArticulatedParts,
@@ -468,9 +471,9 @@ impl Interaction for PduBody {
             PduBody::MinefieldResponseNACK => None,
             PduBody::EnvironmentalProcess => None,
             PduBody::GriddedData => None,
-            PduBody::PointObjectState => None,
-            PduBody::LinearObjectState => None,
-            PduBody::ArealObjectState => None,
+            PduBody::PointObjectState(body) => body.originator(),
+            PduBody::LinearObjectState(body) => body.originator(),
+            PduBody::ArealObjectState(body) => body.originator(),
             PduBody::TSPI => None,
             PduBody::Appearance => None,
             PduBody::ArticulatedParts => None,
@@ -547,9 +550,9 @@ impl Interaction for PduBody {
             PduBody::MinefieldResponseNACK => None,
             PduBody::EnvironmentalProcess => None,
             PduBody::GriddedData => None,
-            PduBody::PointObjectState => None,
-            PduBody::LinearObjectState => None,
-            PduBody::ArealObjectState => None,
+            PduBody::PointObjectState(body) => body.receiver(),
+            PduBody::LinearObjectState(body) => body.receiver(),
+            PduBody::ArealObjectState(body) => body.receiver(),
             PduBody::TSPI => None,
             PduBody::Appearance => None,
             PduBody::ArticulatedParts => None,
@@ -856,6 +859,105 @@ impl TryFrom<String> for EntityId {
     }
 }
 
+/// 6.2.63 Object Identifier record
+/// 6.2.81 Simulation Identifier record
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct ObjectId {
+    pub simulation_address: SimulationAddress,
+    pub object_id: u16,
+}
+
+impl ObjectId {
+    #[must_use]
+    pub fn new(site_id: u16, application_id: u16, object_id: u16) -> Self {
+        Self {
+            simulation_address: SimulationAddress {
+                site_id,
+                application_id,
+            },
+            object_id,
+        }
+    }
+
+    #[must_use]
+    pub fn new_sim_address(simulation_address: SimulationAddress, object_id: u16) -> Self {
+        Self {
+            simulation_address,
+            object_id,
+        }
+    }
+
+    #[must_use]
+    pub fn new_simulation_identifier(simulation_address: SimulationAddress) -> Self {
+        Self {
+            simulation_address,
+            object_id: NO_OBJECT,
+        }
+    }
+
+    #[must_use]
+    #[allow(clippy::cast_possible_truncation)]
+    pub fn record_length(&self) -> u16 {
+        SIX_OCTETS as u16
+    }
+}
+
+impl Default for ObjectId {
+    fn default() -> Self {
+        Self {
+            simulation_address: SimulationAddress::default(),
+            object_id: NO_OBJECT,
+        }
+    }
+}
+
+impl Display for ObjectId {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "{}:{}", self.simulation_address, self.object_id)
+    }
+}
+
+#[allow(clippy::get_first)]
+impl FromStr for ObjectId {
+    type Err = DisError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        const NUM_DIGITS: usize = 3;
+        let mut ss = s.split(':').collect::<Vec<&str>>();
+        if ss.len() != NUM_DIGITS {
+            return Err(DisError::ParseError(format!(
+                "ObjectId string pattern does not contain precisely {NUM_DIGITS} digits"
+            )));
+        }
+        let object_id = ss
+            .pop()
+            .expect("Impossible - checked for correct number of digits")
+            .parse::<u16>()
+            .map_err(|_| DisError::ParseError("Invalid object id digit".to_string()))?;
+        Ok(Self {
+            simulation_address: ss.as_slice().try_into()?,
+            object_id,
+        })
+    }
+}
+
+impl TryFrom<&str> for ObjectId {
+    type Error = DisError;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        ObjectId::from_str(value)
+    }
+}
+
+impl TryFrom<String> for ObjectId {
+    type Error = DisError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        TryFrom::<&str>::try_from(&value)
+    }
+}
+
 #[derive(Copy, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct EventId {
@@ -989,6 +1091,8 @@ pub struct Location {
 }
 
 impl Location {
+    pub const LENGTH: u16 = 24;
+
     #[must_use]
     pub fn new(x: f64, y: f64, z: f64) -> Self {
         Location {
@@ -1196,6 +1300,116 @@ impl TryFrom<&str> for EntityType {
 }
 
 impl TryFrom<String> for EntityType {
+    type Error = DisError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        TryFrom::<&str>::try_from(&value)
+    }
+}
+
+/// 6.2.64 Object Type record
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct ObjectType {
+    pub domain: PlatformDomain,
+    pub kind: ObjectKind,
+    pub category: u8,
+    pub subcategory: u8,
+}
+
+impl ObjectType {
+    #[must_use]
+    pub fn with_domain(mut self, domain: PlatformDomain) -> Self {
+        self.domain = domain;
+        self
+    }
+
+    #[must_use]
+    pub fn with_kind(mut self, kind: ObjectKind) -> Self {
+        self.kind = kind;
+        self
+    }
+
+    #[must_use]
+    pub fn with_category(mut self, category: u8) -> Self {
+        self.category = category;
+        self
+    }
+
+    #[must_use]
+    pub fn with_subcategory(mut self, subcategory: u8) -> Self {
+        self.subcategory = subcategory;
+        self
+    }
+
+    #[must_use]
+    #[allow(clippy::cast_possible_truncation)]
+    pub fn record_length(&self) -> u16 {
+        FOUR_OCTETS as u16
+    }
+}
+
+impl Display for ObjectType {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(
+            f,
+            "{}:{}:{}:{}",
+            u8::from(self.domain),
+            u8::from(self.kind),
+            self.category,
+            self.subcategory
+        )
+    }
+}
+
+#[allow(clippy::get_first)]
+impl FromStr for ObjectType {
+    type Err = DisError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        const NUM_DIGITS: usize = 4;
+        let ss = s.split(':').collect::<Vec<&str>>();
+        if ss.len() != NUM_DIGITS {
+            return Err(DisError::ParseError(format!(
+                "ObjectType string pattern does not contain precisely {NUM_DIGITS} digits"
+            )));
+        }
+        Ok(Self {
+            domain: ss
+                .get(0)
+                .expect("Impossible - checked for correct number of digits")
+                .parse::<u8>()
+                .map_err(|_| DisError::ParseError("Invalid domain digit".to_string()))?
+                .into(),
+            kind: ss
+                .get(1)
+                .expect("Impossible - checked for correct number of digits")
+                .parse::<u8>()
+                .map_err(|_| DisError::ParseError("Invalid kind digit".to_string()))?
+                .into(),
+            category: ss
+                .get(2)
+                .expect("Impossible - checked for correct number of digits")
+                .parse::<u8>()
+                .map_err(|_| DisError::ParseError("Invalid category digit".to_string()))?,
+            subcategory: ss
+                .get(3)
+                .expect("Impossible - checked for correct number of digits")
+                .parse::<u8>()
+                .map_err(|_| DisError::ParseError("Invalid subcategory digit".to_string()))?,
+        })
+    }
+}
+
+impl TryFrom<&str> for ObjectType {
+    type Error = DisError;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        ObjectType::from_str(value)
+    }
+}
+
+impl TryFrom<String> for ObjectType {
     type Error = DisError;
 
     fn try_from(value: String) -> Result<Self, Self::Error> {
@@ -1841,6 +2055,18 @@ mod tests {
         specific: 5,
         extra: 6,
     };
+
+    const OBJECT_TYPE_STR: &str = "0:1:2:3";
+    const OBJECT_TYPE_STR_INVALID: &str = "0,1,2,3";
+    const OBJECT_TYPE_STR_INVALID_SUBCATEGORY: &str = "0:1:2:three";
+    const OBJECT_TYPE_STR_NOT_FOUR_DIGITS: &str = "0:1:2";
+    const OBJECT_TYPE: ObjectType = ObjectType {
+        domain: PlatformDomain::Other,
+        kind: ObjectKind::Obstacle,
+        category: 2,
+        subcategory: 3,
+    };
+
     const SIMULATION_ADDRESS_STR: &str = "0:1";
     const SIMULATION_ADDRESS_STR_INVALID: &str = "0,1";
     const SIMULATION_ADDRESS_STR_INVALID_APPLICATION_ID: &str = "0:one";
@@ -1849,6 +2075,7 @@ mod tests {
         site_id: 0,
         application_id: 1,
     };
+
     const ENTITY_ID_STR: &str = "0:1:2";
     const ENTITY_ID_STR_INVALID: &str = "0,1,2";
     const ENTITY_ID_STR_INVALID_ENTITY_ID: &str = "0:1:two";
@@ -1857,6 +2084,16 @@ mod tests {
         simulation_address: SIMULATION_ADDRESS,
         entity_id: 2,
     };
+
+    const OBJECT_ID_STR: &str = "0:1:2";
+    const OBJECT_ID_STR_INVALID: &str = "0,1,2";
+    const OBJECT_ID_STR_INVALID_OBJECT_ID: &str = "0:1:two";
+    const OBJECT_ID_STR_NOT_THREE_DIGITS: &str = "0:1";
+    const OBJECT_ID: ObjectId = ObjectId {
+        simulation_address: SIMULATION_ADDRESS,
+        object_id: 2,
+    };
+
     const EVENT_ID_STR: &str = "0:1:2";
     const EVENT_ID_STR_INVALID: &str = "0,1,2";
     const EVENT_ID_STR_INVALID_EVENT_ID: &str = "0:1:two";
@@ -1934,6 +2171,76 @@ mod tests {
         assert!(err.is_err());
         assert!(matches!(err, Err(DisError::ParseError(_))));
         assert_eq!(err.unwrap_err().to_string(), "Invalid extra digit");
+    }
+
+    #[test]
+    fn object_type_display() {
+        assert_eq!(OBJECT_TYPE_STR, OBJECT_TYPE.to_string());
+    }
+
+    #[test]
+    fn object_type_from_str() {
+        assert_eq!(ObjectType::from_str(OBJECT_TYPE_STR).unwrap(), OBJECT_TYPE);
+        let err = ObjectType::from_str(OBJECT_TYPE_STR_INVALID);
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(
+            err.unwrap_err().to_string(),
+            "ObjectType string pattern does not contain precisely 4 digits"
+        );
+        let err = ObjectType::from_str(OBJECT_TYPE_STR_INVALID_SUBCATEGORY);
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(err.unwrap_err().to_string(), "Invalid subcategory digit");
+    }
+
+    #[test]
+    fn object_type_from_str_not_seven_digits() {
+        let err = ObjectType::from_str(OBJECT_TYPE_STR_NOT_FOUR_DIGITS);
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(
+            err.unwrap_err().to_string(),
+            "ObjectType string pattern does not contain precisely 4 digits"
+        );
+    }
+
+    #[test]
+    fn object_type_try_from_str() {
+        assert_eq!(
+            TryInto::<ObjectType>::try_into(OBJECT_TYPE_STR).unwrap(),
+            OBJECT_TYPE
+        );
+        let err = TryInto::<ObjectType>::try_into(OBJECT_TYPE_STR_INVALID);
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(
+            err.unwrap_err().to_string(),
+            "ObjectType string pattern does not contain precisely 4 digits"
+        );
+        let err = TryInto::<ObjectType>::try_into(OBJECT_TYPE_STR_INVALID_SUBCATEGORY);
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(err.unwrap_err().to_string(), "Invalid subcategory digit");
+    }
+
+    #[test]
+    fn object_type_try_from_string() {
+        assert_eq!(
+            TryInto::<ObjectType>::try_into(OBJECT_TYPE_STR.to_string()).unwrap(),
+            OBJECT_TYPE
+        );
+        let err = TryInto::<ObjectType>::try_into(OBJECT_TYPE_STR_INVALID.to_string());
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(
+            err.unwrap_err().to_string(),
+            "ObjectType string pattern does not contain precisely 4 digits"
+        );
+        let err = TryInto::<ObjectType>::try_into(OBJECT_TYPE_STR_INVALID_SUBCATEGORY.to_string());
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(err.unwrap_err().to_string(), "Invalid subcategory digit");
     }
 
     #[test]
@@ -2081,6 +2388,76 @@ mod tests {
         assert!(err.is_err());
         assert!(matches!(err, Err(DisError::ParseError(_))));
         assert_eq!(err.unwrap_err().to_string(), "Invalid entity id digit");
+    }
+
+    #[test]
+    fn object_id_display() {
+        assert_eq!(OBJECT_ID_STR, OBJECT_ID.to_string());
+    }
+
+    #[test]
+    fn object_id_from_str() {
+        assert_eq!(ObjectId::from_str(OBJECT_ID_STR).unwrap(), OBJECT_ID);
+        let err = ObjectId::from_str(OBJECT_ID_STR_INVALID);
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(
+            err.unwrap_err().to_string(),
+            "ObjectId string pattern does not contain precisely 3 digits"
+        );
+        let err = ObjectId::from_str(OBJECT_ID_STR_INVALID_OBJECT_ID);
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(err.unwrap_err().to_string(), "Invalid object id digit");
+    }
+
+    #[test]
+    fn object_id_from_str_not_three_digits() {
+        let err = ObjectId::from_str(OBJECT_ID_STR_NOT_THREE_DIGITS);
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(
+            err.unwrap_err().to_string(),
+            "ObjectId string pattern does not contain precisely 3 digits"
+        );
+    }
+
+    #[test]
+    fn object_id_try_from_str() {
+        assert_eq!(
+            TryInto::<ObjectId>::try_into(OBJECT_ID_STR).unwrap(),
+            OBJECT_ID
+        );
+        let err = TryInto::<ObjectId>::try_into(OBJECT_ID_STR_INVALID);
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(
+            err.unwrap_err().to_string(),
+            "ObjectId string pattern does not contain precisely 3 digits"
+        );
+        let err = TryInto::<ObjectId>::try_into(OBJECT_ID_STR_INVALID_OBJECT_ID);
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(err.unwrap_err().to_string(), "Invalid object id digit");
+    }
+
+    #[test]
+    fn object_id_try_from_string() {
+        assert_eq!(
+            TryInto::<ObjectId>::try_into(OBJECT_ID_STR.to_string()).unwrap(),
+            OBJECT_ID
+        );
+        let err = TryInto::<ObjectId>::try_into(OBJECT_ID_STR_INVALID.to_string());
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(
+            err.unwrap_err().to_string(),
+            "ObjectId string pattern does not contain precisely 3 digits"
+        );
+        let err = TryInto::<ObjectId>::try_into(OBJECT_ID_STR_INVALID_OBJECT_ID.to_string());
+        assert!(err.is_err());
+        assert!(matches!(err, Err(DisError::ParseError(_))));
+        assert_eq!(err.unwrap_err().to_string(), "Invalid object id digit");
     }
 
     #[test]

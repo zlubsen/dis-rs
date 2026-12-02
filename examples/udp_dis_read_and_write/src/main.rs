@@ -71,7 +71,7 @@ fn main() {
         .tick()
         .await;
 
-        let join_all = run_from_builder(infra_runtime_builder).await?;
+        let join_all = run_from_builder(infra_runtime_builder)?;
         // Await runtime completion, we send a Command::Quit after the message flow is complete.
         info!("Spawned all nodes, awaiting completion.");
         let _runtime_result = join_all.await;
@@ -95,7 +95,7 @@ fn main() {
 /// The gateway specification creates three nodes: an UDP socket, a DIS parser/reader, and a DIS serialiser/writer.
 /// Both DIS nodes connect to the UDP socket, to the outgoing and incoming channels respectively.
 ///
-/// The UDP node allows to read back its own emitted data (via the 'block_own_socket = false' setting).
+/// The UDP node allows to read back its own emitted data (via the '`block_own_socket` = false' setting).
 /// This way we can create a loop, where a PDU is serialised, broadcasted on the network, read back in and delivered to the application.
 ///
 /// Whole chain: Input (DIS) > DIS serializer (Bytes) > UDP socket (Bytes) > DIS parser (DIS) > Output (DIS)

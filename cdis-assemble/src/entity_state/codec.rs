@@ -785,7 +785,7 @@ mod tests {
 
         assert_eq!(state_result, CodecStateResult::StateUnaffected);
         if let CdisBody::EntityState(es) = cdis_body {
-            assert!(!es.variable_parameters.is_empty());
+            assert_ne!(es.variable_parameters, [] as [CdisVariableParameter; 0]);
             if let CdisVariableParameter::ArticulatedPart(ap) =
                 es.variable_parameters.first().unwrap()
             {
@@ -886,7 +886,7 @@ mod tests {
         assert_eq!(state_result, CodecStateResult::StateUnaffected);
 
         if let PduBody::EntityState(es) = dis_body {
-            assert!(!es.variable_parameters.is_empty());
+            assert_ne!(es.variable_parameters, [] as [VariableParameter; 0]);
             assert_eq!(
                 *es.variable_parameters.first().unwrap(),
                 VariableParameter::Articulated(
