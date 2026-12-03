@@ -21,6 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [0.5.0] - 2026-12-03
+
+### Changed
+
+- Code improvements, simplification and more consistency (by [@andreev007](https://github.com/andreev007))
+
+### Fixed
+
+- Several fixes to codec logic (by [@andreev007](https://github.com/andreev007))
+
 ## [0.4.0] - 2026-04-22
 
 ### Changed
