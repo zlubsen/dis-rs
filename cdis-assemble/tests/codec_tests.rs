@@ -8,7 +8,7 @@ use cdis_assemble::records::model::{
     CdisEntityMarking, CdisHeader, CdisProtocolVersion, CdisTimeUnits, CdisTimestamp,
     LinearVelocity, Orientation, UnitsDekameters, WorldCoordinates,
 };
-use cdis_assemble::types::model::{SVINT16, SVINT24, UVINT8, UVINT16, UVINT32};
+use cdis_assemble::types::model::{SVINT16, SVINT24, UVINT16, UVINT32, UVINT8};
 use cdis_assemble::{BitBuffer, BodyProperties, CdisBody, CdisPdu, SerializeCdis};
 use dis_rs::BodyRaw;
 use dis_rs::designator::model::Designator;

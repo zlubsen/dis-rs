@@ -2,8 +2,8 @@ use crate::constants::{ONE_BIT, THIRTY_TWO_BITS, TWO_BITS};
 use crate::parsing::BitInput;
 use crate::types::model::{
     SVINT12, SVINT13, SVINT14, SVINT16, SVINT24, Svint12BitSize, Svint13BitSize, Svint14BitSize,
-    Svint16BitSize, Svint24BitSize, UVINT8, UVINT16, UVINT32, Uvint8BitSize, Uvint16BitSize,
-    Uvint32BitSize,
+    Svint16BitSize, Svint24BitSize, UVINT16, UVINT32, UVINT8, Uvint16BitSize,
+    Uvint32BitSize, Uvint8BitSize,
 };
 use dis_rs::model::ClockTime;
 use nom::IResult;
@@ -105,10 +105,10 @@ mod tests {
     use crate::parsing::{BitInput, take_signed};
     use crate::types::model::VarInt;
     use crate::types::model::{
-        CdisFloat, SVINT12, Svint12BitSize, UVINT8, UVINT16, UVINT32, Uvint8BitSize,
-        Uvint16BitSize, Uvint32BitSize,
+        CdisFloat, SVINT12, Svint12BitSize, UVINT16, UVINT32, UVINT8,
+        Uvint16BitSize, Uvint32BitSize, Uvint8BitSize,
     };
-    use crate::types::parser::{svint12, uvint8, uvint16, uvint32};
+    use crate::types::parser::{svint12, uvint16, uvint32, uvint8};
     use crate::writing::write_integer_bits;
     use nom::IResult;
 
@@ -255,12 +255,10 @@ mod tests {
 
             let mantissa = if !overflow {
                 x.round() as Self::Mantissa
+            } else if x.is_sign_positive() {
+                max_abs_mantissa
             } else {
-                if x.is_sign_positive() {
-                    max_abs_mantissa
-                } else {
-                    -max_abs_mantissa
-                }
+                -max_abs_mantissa
             };
             if mantissa == 0 {
                 exponent = 0;
