@@ -255,12 +255,10 @@ mod tests {
 
             let mantissa = if !overflow {
                 x.round() as Self::Mantissa
+            } else if x.is_sign_positive() {
+                max_abs_mantissa
             } else {
-                if x.is_sign_positive() {
-                    max_abs_mantissa
-                } else {
-                    -max_abs_mantissa
-                }
+                -max_abs_mantissa
             };
             if mantissa == 0 {
                 exponent = 0;

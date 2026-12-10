@@ -7,8 +7,7 @@ use crate::records::codec::{
 };
 use crate::records::model::{BeamAntennaPattern, EntityId, EntityType, FrequencyFloat};
 use crate::transmitter::model::{
-    ModulationType, Transmitter, TransmitterFrequencyFloat,
-    TransmitterUnits,
+    ModulationType, Transmitter, TransmitterFrequencyFloat, TransmitterUnits,
 };
 use crate::types::model::{CdisFloat, UVINT8, UVINT16};
 use crate::{BodyProperties, CdisBody};
