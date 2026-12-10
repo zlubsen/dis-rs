@@ -195,7 +195,7 @@ async fn tcp_server() {
     res.unwrap();
 }
 
-#[ignore]
+#[ignore = "ci timeout"]
 #[tokio::test(flavor = "multi_thread")]
 async fn tcp_client() {
     const DELAY: u64 = 500;
