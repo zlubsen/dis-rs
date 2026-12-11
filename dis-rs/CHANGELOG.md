@@ -11,10 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `PointObjectState` PDU
-- `LinearObjectState` PDU
-- `ArealObjectState` PDU
-
 ### Changed
 
 ### Deprecated
@@ -23,10 +19,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+### Security
+
+## [0.15.0] - 2026-12-11
+
+### Added
+
+- `PointObjectState` PDU
+- `LinearObjectState` PDU
+- `ArealObjectState` PDU
+
+### Fixed
+
 - Clamp marking strings to field with when serializing (`EntityMarking` and `AggregateMarking`). Thanks
   to [@esteban-noda](https://github.com/esteban-noda).
-
-### Security
 
 ## [0.14.0] - 2026-05-22
 
@@ -112,8 +118,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Convenience access methods to the common `state` and `is_frozen` fields on `EntityAppearance` and enum variants (
-  by [@MatthewS8](https://github.com/MatthewS8)).
+- Convenience access methods to the common `state` and `is_frozen` fields on `EntityAppearance` and enum variants
+  (by [@MatthewS8](https://github.com/MatthewS8)).
 - Support for Serde serialization/deserialization via `serde` feature flag.
 - Added example for using serde_json to output PDUs as JSON.
 
