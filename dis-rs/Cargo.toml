@@ -44,7 +44,7 @@ quote = "1.0.41"
 quick-xml = "0.39.0"
 proc-macro2 = "1.0.101"
 prettyplease = "0.2.37"
-syn = "2.0.106"
+syn = "3.0.10"
 
 [lints]
 workspace = true
